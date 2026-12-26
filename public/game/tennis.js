@@ -25,7 +25,7 @@ root.tennisMatch = function (o) {
   M.at = at;
   // Early sends a right-hander's forehand to the left, late to the right. A backhand is the other way round, and so is a left-hander.
   // A long rally heats up: the timing gets tighter with every shot, for everyone. Having to run for the ball tightens it too, so good placing pays.
-  const EDGE = 1.32, HEAT = actors.every(a => a.human) ? .05 : .035, reach = a => LV.reach * (M.state === 'toss' ? 1 : max(.26, 1 - max(0, M.rally - 2) * HEAT) * (1 - .32 * (M.shot && M.shot.to === a && M.shot.run || 0))), aimAt = (a, e, kind = a.kind) => clamp(e / reach(a), -1, 1) * ((kind === 'B') !== a.left ? -1 : 1);
+  const EDGE = 1.32, HEAT = actors.every(a => a.human) ? .05 : .035, reach = a => LV.reach * (M.state === 'toss' ? 1 : max(.14, 1 - max(0, M.rally - 2) * HEAT) * (1 - .32 * (M.shot && M.shot.to === a && M.shot.run || 0))), aimAt = (a, e, kind = a.kind) => clamp(e / reach(a), -1, 1) * ((kind === 'B') !== a.left ? -1 : 1);
   M.aimAt = aimAt; M.reach = reach;
   // Where a ball aimed this way lands, for the arrow on the court.
   M.spot = (a, aim) => { if (M.state === 'toss') { const sg = -sign(a.x); return { x: sg * lerp(.7, 3.5, clamp(.5 + aim * a.side * sg * .5, 0, 1)), z: -a.side * 5.4 }; } return { x: aim * a.side * WIDE, z: -a.side * 9.3 }; };
