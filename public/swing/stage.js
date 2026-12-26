@@ -2,7 +2,9 @@
 (function (root) {
 'use strict';
 const T = THREE, { sin, cos, min, max, PI } = Math, lerp = (a, b, t) => a + (b - a) * t, COL = [0xf0705a, 0x12a5b5, 0xffd23c, 0x7f6bd8];
-const cv = document.getElementById('stage'), rd = new T.WebGLRenderer({ canvas: cv, antialias: true }), sc = new T.Scene(), cam = new T.PerspectiveCamera(38, 1, .1, 200);
+const cv = document.getElementById('stage');
+if (!cv.getContext('webgl2')) { document.getElementById('line').textContent = 'This browser cannot draw 3D. Open this page in Chrome or Edge on the PC.'; return; }
+const rd = new T.WebGLRenderer({ canvas: cv, antialias: true }), sc = new T.Scene(), cam = new T.PerspectiveCamera(38, 1, .1, 200);
 rd.shadowMap.enabled = true; rd.shadowMap.type = T.PCFSoftShadowMap;
 { const c = document.createElement('canvas'); c.width = 4; c.height = 512; const g = c.getContext('2d'), h = 236, s = g.createLinearGradient(0, 0, 0, h); s.addColorStop(0, '#2f8fe4'); s.addColorStop(1, '#cdf0fc'); g.fillStyle = s; g.fillRect(0, 0, 4, h); const w = g.createLinearGradient(0, h, 0, 330); w.addColorStop(0, '#1f86c8'); w.addColorStop(1, '#35d3cf'); g.fillStyle = w; g.fillRect(0, h, 4, 512); const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; sc.background = t; }
 sc.add(new T.HemisphereLight(0xe6f5ff, 0xe3c79a, 1.9)); const sun = new T.DirectionalLight(0xfff2d6, 3); sun.position.set(-5, 11, 6); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); Object.assign(sun.shadow.camera, { left: -9, right: 9, top: 9, bottom: -16, near: 1, far: 40 }); sun.shadow.normalBias = .02; sc.add(sun);
