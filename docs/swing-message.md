@@ -1,0 +1,52 @@
+# What the phone and the PC say to each other
+
+The controller and the game both build to this page.
+
+## Joining
+
+Same room as Legends Abroad: `wss://<address>/ws?room=<code>&id=<own id>&role=screen` for the PC, `role=pad` for a phone.
+The room code is four letters from `BCDFGHJKLMNPQRSTVWXZ`, or a group's permanent 24-character room.
+The own id is 8 to 32 characters of `a-z0-9`, kept on the device so a phone that reconnects is the same player.
+
+- A phone sends one plain message, such as `{"k":"hi"}`. The PC receives it as `["<phone id>", {"k":"hi"}]`.
+- The PC sends a list, `[["<phone id>", {...}], ...]`. Each phone receives only its own `{...}`.
+- The room itself tells the PC `{"k":"join","id"}` and `{"k":"left","id"}`, and tells phones `{"k":"screen","on":true|false}`.
+
+Over a direct WebRTC link the same plain messages are used, without the id wrapper. `public/swing/link.js` handles all of this for both ends.
+
+Messages that matter carry `i`, a number that counts up, and `s`, the time they were sent on the PC's clock. They go by both routes at once, and the PC keeps whichever copy arrives first.
+
+## Phone to PC
+
+| Message | When |
+|---|---|
+| `{k:"hi", s, motion, left, q, kind, order, rate}` | On joining. `s` is new each time the page loads, `motion` is false if the player swipes, `left` is left-handed, `q` is where the phone pointed when aimed at the TV |
+| `{k:"ping", p}` | Clock check. `p` is the phone's own time in ms |
+| `{k:"swing", t, power, side, dir, source}` | The moment a swing clearly starts. Sent once per swing, straight away |
+| `{k:"peak", t, power, side, top, before}` | Follows each swing, once it is past top speed. Refines, never triggers. `top` and `before` are the swing's and the take-back's speeds in degrees a second |
+| `{k:"turn", q:[x,y,z,w]}` | Phone's orientation, up to 60 times a second directly or 18 through the room, for the live racket |
+| `{k:"tap", q}` | The phone's button was pressed |
+| `{k:"rtc", d}` | Setting up the direct link |
+
+- `t`: ms on the **PC's** clock (`performance.now()` of the PC page), worked out from the clock checks. This is when the swing happened, not when the message arrived.
+- `power`: 0 to 1. A normal swing is about 0.6.
+- `side`: `"forehand"`, `"backhand"` or `"overhead"`, for a right-handed player unless the phone is set to left-handed.
+- `dir`: -1 (to the player's left) to 1 (to the right). 0 if unsure. Only the harder mode uses it.
+- `source`: `"motion"`, `"swipe"` or `"key"`.
+
+The PC decides what a swing means. While a player is serving, the first swing tosses the ball and the second hits it.
+
+## PC to phone
+
+| Message | Meaning |
+|---|---|
+| `{k:"seat", n, on}` | You are player `n`, 1 to 4. `on` is how fast a swing must be, in degrees a second |
+| `{k:"pong", p, t}` | Answer to a ping: the phone's `p` back, and the PC's time `t` |
+| `{k:"hint", text, btn, sub}` | Short line to show, such as "Your serve", with a button if `btn` is given |
+| `{k:"probe", n, gap}`, `{k:"report", text}` | Used by the swing test only |
+| `{k:"feel", kind}` | `"hit"`, `"perfect"` or `"miss"`. The phone plays the sound |
+| `{k:"rtc", d}` | Setting up the direct link |
+
+## Adjusting for the TV
+
+The PC keeps one number per living room, `tvDelay` in ms, from the calibration test. The game adds it to the ideal moment to hit, because the picture reaches the player that much late.

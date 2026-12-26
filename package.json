@@ -1,0 +1,12 @@
+{
+  "name": "sport-island",
+  "private": true,
+  "scripts": {
+    "dev": "wrangler dev",
+    "check": "wrangler deploy --dry-run",
+    "test:room": "node tests/room.test.cjs"
+  },
+  "devDependencies": {
+    "wrangler": "^4.177.0"
+  }
+}
