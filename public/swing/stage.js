@@ -44,7 +44,8 @@ root.STAGE = {
   heading(q) { const v = new T.Vector3(0, 1, 0).applyQuaternion(tmp.set(q[0], q[1], q[2], q[3])); return Math.atan2(-v.x, v.y) * 180 / PI; },
   aim(i, q) { if (lanes[i]) lanes[i].yaw = this.heading(q) * PI / 180; },
   serve(beats) { for (const l of lanes) { l.beats = beats; l.hit = null; } },
-  hit(i, beat, power, best) { const l = lanes[i]; if (!l) return; l.hit = { beat, t: performance.now(), power, x: (Math.random() - .5) * 5, from: l.ball.visible ? l.ball.position.clone() : AT.clone() }; l.popT = performance.now(); l.pop.material.color.set(best ? 0xffd23c : 0xffffff); },
+  // aim: -1 to the left, 1 to the right. Left out, the ball goes anywhere.
+  hit(i, beat, power, best, aim) { const l = lanes[i]; if (!l) return; l.hit = { beat, t: performance.now(), power, x: aim == null ? (Math.random() - .5) * 5 : aim * 4.6, from: l.ball.visible ? l.ball.position.clone() : AT.clone() }; l.popT = performance.now(); l.pop.material.color.set(best ? 0xffd23c : 0xffffff); },
   stop() { for (const l of lanes) { l.beats = []; l.hit = null; } }
 };
 function draw() {

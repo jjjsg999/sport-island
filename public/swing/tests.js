@@ -1,5 +1,5 @@
 // tests.js: runs the six tests and writes the report.
-{
+if (globalThis.STAGE) { // stage.js has already said so if this browser cannot draw 3D
 const $ = i => document.getElementById(i), now = () => performance.now(), sleep = ms => new Promise(r => setTimeout(r, ms)), store = (k, v) => { try { return v === undefined ? sessionStorage.getItem(k) : sessionStorage.setItem(k, v); } catch { return null; } };
 const sort = a => [...a].sort((x, y) => x - y), mid = a => { const s = sort(a), n = s.length; return n ? n % 2 ? s[n >> 1] : (s[n / 2 - 1] + s[n / 2]) / 2 : null; }, top = a => a.length ? sort(a)[Math.min(a.length - 1, Math.floor(a.length * .95))] : null;
 const spread = a => { const m = mid(a); return m == null ? null : mid(a.map(v => Math.abs(v - m))) * 1.48; }, r0 = v => v == null ? 'none' : (v > 0 ? '+' : '') + Math.round(v), n0 = v => v == null ? 'none' : String(Math.round(v));
@@ -45,9 +45,10 @@ async function ready(text, btn = 'Ready') { let went = false; all(text, btn); on
 const each = (i, text, ok) => { note[i] = { text: play.map(f => (play.length > 1 ? 'P' + f.n + ': ' : '') + text(f)).join('\n'), ok: play.every(ok) }; list(i); };
 const verdict = b => b ? 'PASS' : 'FAIL';
 
-async function balls(shift, seen) { // sends balls on a steady beat and reports each swing against the nearest one
+const steer = (f, m, late) => Math.max(-1, Math.min(1, late / 150)) * ((m.side === 'backhand') !== (f.hand === 'left') ? -1 : 1); // early or late picks the side, as in the game
+async function balls(shift, seen, steered) { // sends balls on a steady beat and reports each swing against the nearest one
   const t0 = now() + 2600, beats = Array.from({ length: BEATS + 1 }, (_, i) => t0 + i * GAP), got = new Map(); STAGE.serve(beats);
-  onSwing = (f, m, i) => { let b = beats.reduce((a, c) => Math.abs(m.t - shift(f) - c) < Math.abs(m.t - shift(f) - a) ? c : a); const e = m.t - b, late = e - shift(f), key = f.id + b; if (Math.abs(late) > 700 || got.has(key)) return; got.set(key, { f, b, e, n: beats.indexOf(b), swing: m.i }); const best = Math.abs(late) < 70; STAGE.hit(i, b, m.power, best); link.quick(f, { k: 'feel', kind: best ? 'perfect' : 'hit' }); seen(f, late, beats.indexOf(b)); };
+  onSwing = (f, m, i) => { let b = beats.reduce((a, c) => Math.abs(m.t - shift(f) - c) < Math.abs(m.t - shift(f) - a) ? c : a); const e = m.t - b, late = e - shift(f), key = f.id + b; if (Math.abs(late) > 700 || got.has(key)) return; got.set(key, { f, b, e, n: beats.indexOf(b), swing: m.i }); const best = Math.abs(late) < 70; const aim = steered ? steer(f, m, late) : 0; STAGE.hit(i, b, m.power, best, aim); link.quick(f, { k: 'feel', kind: best ? 'perfect' : 'hit' }); seen(f, late, beats.indexOf(b), aim); };
   onPeak = (f, m) => { const last = [...got.values()].filter(g => g.f === f).at(-1); if (last && last.peak == null) last.peak = m.t - last.b; };
   await until(() => now() > beats.at(-1) + 1100); onSwing = onPeak = null; STAGE.stop(); return [...got.values()].filter(g => g.n > 0); // the first ball is for practice
 }
@@ -68,8 +69,8 @@ async function counting() {
 }
 const okCount = f => f.res.count != null && Math.abs(f.res.count - SWINGS) <= Math.max(1, SWINGS * .05) && f.res.still === 0, okTime = f => (f.res.late || []).filter(v => Math.abs(v) <= 150).length >= BEATS * .8;
 async function timing() {
-  say('Hit on time', 'Same again. Now your usual delay is taken off.'); play.forEach(f => put(f, '')); await ready('Same again.\nHit each ball on time');
-  const g = await balls(f => f.shift || 0, (f, late, n) => { if (n > 0) put(f, Math.abs(late) < 25 ? 'Perfect' : `${Math.abs(Math.round(late))} ms ${late < 0 ? 'early' : 'late'}`); });
+  say('Hit on time', 'Now timing steers the ball: early goes one way, late the other. Aim for the middle.'); play.forEach(f => put(f, '')); await ready('Same again.\nAim for the middle');
+  const g = await balls(f => f.shift || 0, (f, late, n, aim) => { if (n > 0) put(f, Math.abs(late) < 25 ? 'Perfect, straight' : `${Math.abs(Math.round(late))} ms ${late < 0 ? 'early' : 'late'}, ${Math.abs(aim) < .3 ? 'straight' : aim < 0 ? 'left' : 'right'}`); }, true);
   play.forEach(f => f.res.late = g.filter(x => x.f === f).map(x => Math.round(x.e - (f.shift || 0)))); each(2, f => `${f.res.late.filter(v => Math.abs(v) <= 150).length} of ${BEATS} on time`, okTime);
 }
 async function delay() {
