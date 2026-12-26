@@ -3,7 +3,7 @@
 const $ = i => document.getElementById(i), now = () => performance.now(), store = (k, v) => { try { return v === undefined ? localStorage.getItem(k) : localStorage.setItem(k, v); } catch { return null; } };
 // The link ends in the room's code, and .g when it is for the game rather than the swing test.
 const [, room, game] = location.hash.slice(1).match(/^([BCDFGHJKLMNPQRSTVWXZ]{4})(\.g)?$/) || [], id = store('si.id') || NET.id(); store('si.id', id);
-const COLORS = [['#f0705a', '#b94733'], ['#12a5b5', '#0b7480'], ['#e0a100', '#a97700'], ['#7f6bd8', '#5a48ab']];
+const COLORS = THEME.kits.map(k => k[0]);
 let left = store('si.left') === '1', det = swingDetector({ left }), link = null, motion = false, moved = 0, q = null, lastTurn = 0, act = null, wake = null, stage = 'hello', swipe = null;
 
 /* ---- sound ---- */
@@ -55,7 +55,7 @@ function show(text, btn, sub = '', rows, small, cast, open) {
   $('rows').replaceChildren(...(rows || []).map(([t, items]) => { const r = document.createElement('div'), s = document.createElement('span'), d = document.createElement('div'); s.textContent = t; d.append(...items.map(([k, x, on]) => { const b = document.createElement('button'); b.textContent = x; b.setAttribute('aria-pressed', !!on); b.onclick = () => link.sure({ k: 'tap', c: k }); return b; })); r.append(s, d); return r; }));
   $('rows').hidden = !rows; $('mid').hidden = !!rows && !text; $('small').hidden = !small; $('small').textContent = small || ''; $('small').onclick = () => link.sure({ k: 'tap', c: 'pause' }); $('hint').textContent = text; $('sub').textContent = sub; $('act').hidden = !btn; $('act').textContent = btn || ''; $('rep').hidden = true; }
 function heard(m) {
-  if (m.k === 'seat') { const c = COLORS[(m.n - 1) % 4]; document.documentElement.style.setProperty('--c', c[0]); document.documentElement.style.setProperty('--d', c[1]); $('pn').textContent = m.who && CAST_BY[m.who] ? CAST_BY[m.who].name : 'Player ' + m.n; $('pn').dataset.n = m.n; if (m.who && m.chose) store('si.who', m.who); if (m.on) det.set({ on: m.on }); }
+  if (m.k === 'seat') { const c = COLORS[(m.n - 1) % 4]; document.documentElement.style.setProperty('--c', c); $('pn').textContent = m.who && CAST_BY[m.who] ? CAST_BY[m.who].name : 'Player ' + m.n; $('pn').dataset.n = m.n; if (m.who && m.chose) store('si.who', m.who); if (m.on) det.set({ on: m.on }); }
   if (m.k === 'hint') { det.set(m.feel || { on: 380, snap: 3.4, roll: false }); show(m.text, m.btn, m.sub || (motion ? '' : 'No motion sensor. Swipe to swing'), m.rows, m.small, m.cast, m.open); act = m.btn ? () => { link.sure({ k: 'tap', q }); if (game) return; show('Got it'); act = null; } : null; }
   if (m.k === 'feel') m.kind === 'miss' ? snd.miss() : snd.hit(m.kind === 'perfect');
   if (m.k === 'probe') { let n = m.n; const go = () => { link.sure({ k: 'probe' }); if (--n > 0) setTimeout(go, m.gap); }; go(); }
@@ -67,4 +67,5 @@ addEventListener('pointerdown', e => { if (stage !== 'play' || motion || e.targe
 addEventListener('pointermove', e => { if (!swipe) return; const dx = e.clientX - swipe.x, dy = e.clientY - swipe.y, d = Math.hypot(dx, dy); if (d < 34) return; const t = now(), v = Math.min(1, Math.max(.2, (d / Math.max(8, t - swipe.t) - .1) / 1.1)), side = (dx < 0) !== left ? 'forehand' : 'backhand'; swipe = null; swung({ k: 'swing', t, side, power: v }, 'swipe'); swung({ k: 'peak', t, side, power: v, top: 0, before: 0 }); });
 addEventListener('pointerup', () => swipe = null); addEventListener('pointercancel', () => swipe = null); addEventListener('contextmenu', e => e.preventDefault());
 document.addEventListener('visibilitychange', () => { if (!document.hidden && link) { link.again(); awake(); snd.init(); } });
+globalThis.PHONE = { show };
 }

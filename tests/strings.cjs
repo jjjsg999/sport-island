@@ -1,7 +1,7 @@
 // The middle of the strings must be on the ball at the moment of the hit, for every character, stroke, hand and end.
 const { chromium } = require('playwright'), fs = require('fs'), path = require('path'), pub = path.join(__dirname, '../public');
 (async () => {
-  const b = await chromium.launch(), p = await b.newPage(); p.on('pageerror', e => { console.error(e.message); process.exit(1); }); await p.setContent('<body></body>'); for (const f of ['vendor/three.min.js', 'game/tennis.js', 'game/cast.js', 'game/people.js']) await p.addScriptTag({ content: fs.readFileSync(path.join(pub, f), 'utf8') });
+  const b = await chromium.launch(), p = await b.newPage(); p.on('pageerror', e => { console.error(e.message); process.exit(1); }); await p.setContent('<body></body>'); for (const f of ['vendor/three.min.js', 'game/tennis.js', 'game/theme.js', 'game/cast.js', 'game/people.js']) await p.addScriptTag({ content: fs.readFileSync(path.join(pub, f), 'utf8') });
   const r = await p.evaluate(() => { let worst = 0, who = '', n = 0; const lift = {}, slide = {}, stand = {};
     for (const o of [...CAST, ...Object.values(RIVALS)]) for (const left of [false, true]) for (const team of [0, 1]) for (const e of [-.2, 0, .2]) {
       const mine = [{ human: true, left }], pc = [{}], m = tennisMatch({ teams: team ? [pc, mine] : [mine, pc], level: 0, games: 50 }), a = m.actors.find(q => q.human), q = person({ shirt: 0, shorts: 0, ...o }), v = new THREE.Vector3(); let done = null, hits = 0;

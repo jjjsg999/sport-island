@@ -17,6 +17,7 @@ root.CAST = [
 // The computer's players. The shirt is part of who they are.
 root.RIVALS = { kai: { ...c('kai', 'Kai', 0xb9774d, 0x20161a, 0xa65f3b, 0x2b4fa0, 'spike'), shirt: 0xf5f7f8, shorts: 0x17324d }, mei: { ...c('mei', 'Mei', 0xf6d2b0, 0x191a26, 0xf2a08e, 0x17324d, 'bun'), shirt: 0xff8fa8, shorts: 0xffffff }, bruno: { ...c('bruno', 'Bruno', 0xe9b48a, 0xd9772b, 0xe08d68, 0xffd23c, 'spike', { wide: 1.12, size: 1.04 }), shirt: 0x2f9e62, shorts: 0x17324d } };
 // One for each place at the table: the phone's colour, and the clothes to match.
-root.KITS = [{ color: '#f0705a', shirt: 0xf0705a, shorts: 0xffffff }, { color: '#12a5b5', shirt: 0x12a5b5, shorts: 0x17324d }, { color: '#e0a100', shirt: 0xffc928, shorts: 0x2b4fa0 }, { color: '#7f6bd8', shirt: 0x7f6bd8, shorts: 0xffffff }];
+root.KITS = root.THEME.kits.map(([color, shirt, shorts]) => ({ color, shirt, shorts }));
+for (const [id, [shirt, shorts, accent]] of Object.entries(root.THEME.rivals)) Object.assign(root.RIVALS[id], { shirt, shorts, accent });
 root.CAST_BY = Object.fromEntries(root.CAST.map(p => [p.id, p]));
 })(globalThis);
