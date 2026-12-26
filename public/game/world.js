@@ -20,7 +20,7 @@ const seaM = new T.ShaderMaterial({ uniforms: { t: U(0), n: U(C(0)), f: U(C(0)),
 /* ---- the court ---- */
 const { W1, W2, L, SV } = TENNIS, outer = lam(0xf0917a), inner = lam(0x2c6fd2), white = lam(0xffffff);
 const flat = (p, w, d, m, x, y, z) => { const o = add(p, new T.PlaneGeometry(w, d), m, x, y, z); o.rotation.x = -PI / 2; o.receiveShadow = true; return o; };
-flat(sc, 27, 40, outer, 0, 0, 0); flat(sc, W2 * 2, L * 2, inner, 0, .012, 0);
+flat(sc, 27, 56, outer, 0, 0, 0); flat(sc, W2 * 2, L * 2, inner, 0, .012, 0);
 const ln = (w, d, x, z) => flat(sc, w, d, white, x, .024, z); for (const s of [-1, 1]) { ln(.09, L * 2 + .09, s * W2, 0); ln(.09, L * 2, s * W1, 0); ln(W2 * 2 + .09, .12, 0, s * L); ln(W1 * 2, .08, 0, s * SV); ln(.08, .3, 0, s * (L - .15)); } ln(.08, SV * 2, 0, 0);
 { const c = document.createElement('canvas'); c.width = c.height = 32; const g = c.getContext('2d'); g.strokeStyle = '#123'; g.lineWidth = 3; g.strokeRect(0, 0, 32, 32); const t = new T.CanvasTexture(c); t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(76, 6); t.anisotropy = 4;
   add(sc, new T.PlaneGeometry(12.4, .86), basic(0xffffff, { map: t, transparent: true, opacity: .6, side: T.DoubleSide, depthWrite: false }), 0, .45, 0); add(sc, box, white, 0, .93, 0, [12.4, .1, .05]).castShadow = true; add(sc, box, white, 0, .45, 0, [.07, .9, .03]); for (const s of [-1, 1]) add(sc, new T.CylinderGeometry(.07, .07, 1.06, 12), lam(0x17324d), s * 6.25, .53, 0).castShadow = true; }

@@ -2,7 +2,7 @@
 // Team 0 plays from the near end (z above 0), team 1 from the far end. Distances are metres, times are seconds.
 (function (root) {
 'use strict';
-const W1 = 4.115, W2 = 5.485, L = 11.885, SV = 6.4, OF = 1.32, OB = .86, { abs, min, max, hypot, sign, ceil } = Math;
+const W1 = 4.115, W2 = 5.485, L = 11.885, SV = 6.4, OF = 1.38, OB = .84, { abs, min, max, hypot, sign, ceil } = Math;
 const clamp = (v, a, b) => max(a, min(b, v)), lerp = (a, b, t) => a + (b - a) * t;
 // reach: how early or late, in seconds, sends the ball to the edge. Set from real swings, which vary by about 0.075 s.
 // sp, d, err, tf, wide are the computer's running speed, thinking time, mistakes, shot time and how often it picks the open side.
@@ -10,7 +10,7 @@ const LEVELS = [
   { name: 'Easy', reach: .25, sp: 4, d: .28, err: .055, tf: 1.34, wide: .3 },
   { name: 'Medium', reach: .21, sp: 4.5, d: .24, err: .04, tf: 1.22, wide: .45 },
   { name: 'Hard', reach: .17, sp: 5, d: .2, err: .03, tf: 1.1, wide: .6 }];
-const TOSS = { g: 6.6, v: 4.85, hit: 1.2 }; // slow enough to toss with one swing and hit with the next
+const TOSS = { g: 6.6, v: 5, hit: 1.2 }; // slow enough to toss with one swing and hit with the next
 
 root.TENNIS = { LEVELS, W1, W2, L, SV, OF, OB };
 // o: { teams: [[{ human, left, level }], [...]], level, games, first, random, on(type, data) }
@@ -48,7 +48,7 @@ root.tennisMatch = function (o) {
       const side = teams[to]; let a = side[0];
       if (side.length > 1) { const own = side.find(q => sign(q.home) === sign(s.C.x)) || a; a = abs(s.C.x) < .7 && !serve ? side.find(q => q !== M.last[to]) || own : own; if (serve) a = side.find(q => q.receives) || own; }
       s.to = a; const h = a.left ? -1 : 1, xf = s.C.x - a.side * h * OF, xb = s.C.x + a.side * h * OB, f = abs(xf - a.x) <= abs(xb - a.x) + .9;
-      a.kind = f ? 'F' : 'B'; a.tx = f ? xf : xb; a.tz = s.C.z + a.side * (f ? .2 : .5); s.run = serve ? 0 : clamp((abs(a.tx - a.x) - 1.5) / 3.5, 0, 1); a.from = T + (a.human ? .05 : a.lv.d);
+      a.kind = f ? 'F' : 'B'; a.tx = f ? xf : xb; a.tz = s.C.z + a.side * (f ? .34 : .63); s.run = serve ? 0 : clamp((abs(a.tx - a.x) - 1.5) / 3.5, 0, 1); a.from = T + (a.human ? .05 : a.lv.d);
     }
     by.tx = dbl ? by.home : clamp(-bx * .12, -1, 1); by.tz = by.side * 12.7; by.from = T + .3;
   }
@@ -83,7 +83,7 @@ root.tennisMatch = function (o) {
     const e = t - s.tc, lim = reach(a) * EDGE; if (tos && e < -lim) return null;
     const kind = tos ? 'S' : a.kind; a.cool = M.T + .35;
     if (abs(e) > lim) { swing(a, M.T + .15, kind, true); on('judge', { a, e, miss: true }); return 'miss'; }
-    const q = abs(e) < reach(a) * .3 ? 2 : abs(e) < reach(a) * 1.15 ? 1 : 0, aim = aimAt(a, e, kind), th = max(M.T + .05, s.tc + clamp(e, -.08, .07));
+    const q = abs(e) < reach(a) * .3 ? 2 : abs(e) < reach(a) * 1.15 ? 1 : 0, aim = aimAt(a, e, kind), th = max(M.T + .05, s.tc + clamp(e, -.05, .05));
     swing(a, th, kind); a.pend = { th, k: { aim, pw, q } }; on('judge', { a, e, q, aim }); return q;
   };
   M.power = (a, pw) => { if (a.pend) a.pend.k.pw = pw; }; // the swing's real speed, known a moment after it starts

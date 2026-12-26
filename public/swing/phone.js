@@ -28,7 +28,7 @@ function aim() { stage = 'aim'; show('Point the top of your phone at the TV', 'R
 function join() {
   stage = 'play'; show('Connecting…');
   const ua = navigator.userAgent, v = (ua.match(/Version\/([\d.]+)/) || ua.match(/Chrome\/(\d+)/) || [])[1] || '', kind = /iPhone/.test(ua) ? 'iPhone, Safari ' + v : /iPad/.test(ua) ? 'iPad, Safari ' + v : /Android/.test(ua) ? 'Android, Chrome ' + v : 'Other browser ' + v, s = NET.id();
-  link = phoneLink({ room, id, hi: () => ({ s, motion, left, q, kind: `${kind}, ${screen.width}x${screen.height}`, order: det.info().way, rate: det.info().rate }), on: heard,
+  link = phoneLink({ room, id, hi: () => ({ s, motion, left, q, who: store('si.who') || undefined, kind: `${kind}, ${screen.width}x${screen.height}`, order: det.info().way, rate: det.info().rate }), on: heard,
     state: k => { if (k === 'nopc') show('Waiting for the TV page', null, 'Open it on the PC and keep it open'); if (k === 'full') show('Four phones are already in'); if (k === 'other') show('This phone joined in another tab'); if (k === 'lost') $('lk').textContent = 'Reconnecting'; } });
   setInterval(() => { const t = link.trip(); if (t != null) $('lk').textContent = `${link.direct() ? 'Direct' : 'Via Cloudflare'} ${Math.round(t / 2)} ms`; }, 700);
 }
@@ -43,12 +43,20 @@ $('start').onclick = async () => {
 $('hand').onclick = e => { const b = e.target.closest('button'); if (!b) return; left = b.dataset.h === '1'; store('si.left', left ? '1' : '0'); det.set({ left }); hands(); };
 const hands = () => document.querySelectorAll('#hand button').forEach(b => b.setAttribute('aria-pressed', (b.dataset.h === '1') === left)); hands();
 /* ---- what the PC says ---- */
-function show(text, btn, sub = '', rows, small) {
+let picking = false; // is the choice of characters open?
+function castList(c, open) {
+  $('cast').hidden = !c; if (!c) return; const kids = [], el = (t, k) => { const e = document.createElement(t); if (k) e.className = k; return e; }, face = id => { const i = el('img'); i.src = `../game/faces/${id}.png`; i.alt = ''; return i; };
+  if (!open) { const b = el('button', 'now'), n = el('span'), x = el('b'); n.textContent = CAST_BY[c.me].name; x.textContent = picking ? 'Done' : 'Change'; b.append(face(c.me), n, x); b.onclick = () => { picking = !picking; castList(c, open); }; kids.push(b); }
+  if (open || picking) { const g = el('div', 'all'); g.append(...CAST.map(p => { const b = el('button'), n = el('span'); n.textContent = p.name; b.append(face(p.id), n); b.disabled = c.taken.includes(p.id); b.setAttribute('aria-pressed', p.id === c.me); b.onclick = () => { picking = false; link.sure({ k: 'tap', c: 'who.' + p.id }); }; return b; })); kids.push(g); }
+  $('cast').replaceChildren(...kids);
+}
+function show(text, btn, sub = '', rows, small, cast, open) {
+  castList(cast, open);
   $('rows').replaceChildren(...(rows || []).map(([t, items]) => { const r = document.createElement('div'), s = document.createElement('span'), d = document.createElement('div'); s.textContent = t; d.append(...items.map(([k, x, on]) => { const b = document.createElement('button'); b.textContent = x; b.setAttribute('aria-pressed', !!on); b.onclick = () => link.sure({ k: 'tap', c: k }); return b; })); r.append(s, d); return r; }));
   $('rows').hidden = !rows; $('mid').hidden = !!rows && !text; $('small').hidden = !small; $('small').textContent = small || ''; $('small').onclick = () => link.sure({ k: 'tap', c: 'pause' }); $('hint').textContent = text; $('sub').textContent = sub; $('act').hidden = !btn; $('act').textContent = btn || ''; $('rep').hidden = true; }
 function heard(m) {
-  if (m.k === 'seat') { const c = COLORS[(m.n - 1) % 4]; document.documentElement.style.setProperty('--c', c[0]); document.documentElement.style.setProperty('--d', c[1]); $('pn').textContent = 'Player ' + m.n; if (m.on) det.set({ on: m.on }); }
-  if (m.k === 'hint') { show(m.text, m.btn, m.sub || (motion ? '' : 'No motion sensor. Swipe to swing'), m.rows, m.small); act = m.btn ? () => { link.sure({ k: 'tap', q }); if (game) return; show('Got it'); act = null; } : null; }
+  if (m.k === 'seat') { const c = COLORS[(m.n - 1) % 4]; document.documentElement.style.setProperty('--c', c[0]); document.documentElement.style.setProperty('--d', c[1]); $('pn').textContent = m.who && CAST_BY[m.who] ? CAST_BY[m.who].name : 'Player ' + m.n; $('pn').dataset.n = m.n; if (m.who && m.chose) store('si.who', m.who); if (m.on) det.set({ on: m.on }); }
+  if (m.k === 'hint') { show(m.text, m.btn, m.sub || (motion ? '' : 'No motion sensor. Swipe to swing'), m.rows, m.small, m.cast, m.open); act = m.btn ? () => { link.sure({ k: 'tap', q }); if (game) return; show('Got it'); act = null; } : null; }
   if (m.k === 'feel') m.kind === 'miss' ? snd.miss() : snd.hit(m.kind === 'perfect');
   if (m.k === 'probe') { let n = m.n; const go = () => { link.sure({ k: 'probe' }); if (--n > 0) setTimeout(go, m.gap); }; go(); }
   if (m.k === 'report') { show('Test finished', 'Copy results'); $('rep').hidden = false; $('rep').value = m.text; act = async () => { let ok = true; try { await navigator.clipboard.writeText(m.text); } catch { $('rep').focus(); $('rep').select(); try { ok = document.execCommand('copy'); } catch { ok = false; } } $('act').textContent = ok ? 'Copied' : 'Press and hold the text to copy'; }; }

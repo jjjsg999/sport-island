@@ -28,7 +28,14 @@ h1{margin:0;font-weight:900;font-size:44px;line-height:1.05;color:#fff;-webkit-t
 #who span:last-child{font-size:14px;font-weight:800;text-shadow:none;background:#0003;border-radius:12px;padding:4px 10px}
 #mid{display:grid;align-content:center;gap:12px;padding:12px;grid-row:4;border-radius:28px;background:#ffffff26}
 #mid[hidden],#rows[hidden],#small[hidden]{display:none}
-#rows{grid-row:3;display:grid;gap:10px;text-align:left}
+#mid2{grid-row:3;display:grid;gap:10px}#mid2:not(:has(>:not([hidden]))){display:none}
+#cast{display:grid;gap:6px;touch-action:pan-y}#cast[hidden]{display:none}
+#cast .now{display:flex;align-items:center;gap:12px;width:100%;background:#fff;border-radius:22px;padding:5px 16px 5px 6px;font-weight:900;font-size:19px;text-align:left}
+#cast .now img{width:52px;height:52px;border-radius:17px;background:var(--c)}#cast .now span{flex:1}#cast .now b{font-weight:800;font-size:15px;opacity:.7}
+#cast .all{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+#cast .all button{background:#ffffff33;border-radius:16px;padding:4px 2px 5px;color:#fff;font-weight:800;font-size:13px;line-height:1.15;display:grid;justify-items:center;align-content:start;gap:2px}
+#cast .all img{width:100%;max-width:74px;height:auto}#cast .all [aria-pressed=true]{background:#fff;color:var(--ink)}#cast .all :disabled{opacity:.35}
+#rows{display:grid;gap:10px;text-align:left}
 #rows span{color:#fff;font-weight:800;font-size:15px}#rows span:empty{display:none}
 #play{overflow-y:auto}#rows{touch-action:pan-y}
 #rows div div{display:flex;flex-wrap:wrap;gap:5px;background:#0000002b;border-radius:20px;padding:5px}
@@ -52,9 +59,9 @@ h1{margin:0;font-weight:900;font-size:44px;line-height:1.05;color:#fff;-webkit-t
 <section id="play" hidden>
   <div id="who"><span id="pn">Player</span><button id="small" hidden></button><span id="lk">Connecting</span></div>
   <button class="big" id="act" hidden></button>
-  <div id="rows" hidden></div>
+  <div id="mid2"><div id="cast" hidden></div><div id="rows" hidden></div></div>
   <div id="mid"><div id="hint">Connecting…</div><div id="sub"></div><textarea id="rep" readonly hidden></textarea></div>
 </section>
-<script src="../net.js"></script><script src="detect.js"></script><script src="link.js"></script><script src="phone.js"></script>
+<script src="../net.js"></script><script src="../game/cast.js"></script><script src="detect.js"></script><script src="link.js"></script><script src="phone.js"></script>
 </body>
 </html>

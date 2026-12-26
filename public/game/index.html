@@ -40,13 +40,14 @@ i.dot{width:1em;height:1em;border-radius:50%;display:inline-block;flex:none}
 #who{display:grid;grid-template-columns:auto 1fr;gap:calc(var(--u)*1.2);align-items:center}
 #qr{width:calc(var(--u)*11.5);height:auto;display:block}
 #list{list-style:none;margin:0;padding:0;display:grid;gap:.3em;font-weight:800}
-#list li{display:flex;align-items:center;gap:.5em}#list li.none{opacity:.45}
+#list li{display:flex;align-items:center;gap:.5em;min-height:2.3em}#list .face{width:2.3em;height:2.3em;border-radius:50%;object-fit:cover}#list .dot{margin:0 .65em}#list li.none{opacity:.45}
 #addr{font-size:.72em;overflow-wrap:anywhere}
 .row{display:grid;gap:.3em}
 .row>span{font-weight:800;font-size:.86em}
 .row>div{display:flex;flex-wrap:wrap;gap:.35em;background:#e4eef2;border-radius:1.1em;padding:.25em}
 .row button{flex:1 1 auto;min-height:2.3em;border-radius:.9em;background:none;font-weight:800;padding:0 .7em}
 .row button[aria-pressed=true]{background:var(--ink);color:#fff}
+.full #addr{display:none}.full .row{margin-bottom:.45em!important}.full .row button{min-height:1.95em}.full #list li{min-height:2em}.full #list .face{width:2em;height:2em}
 .big{background:var(--coral);color:#fff;font-weight:900;font-size:1.5em;min-height:2.3em;border-radius:1.15em;box-shadow:0 5px 0 #b94733;width:100%}
 .big:disabled{background:#c6d3da;box-shadow:0 5px 0 #a5b5be;cursor:default}
 .small{background:#e4eef2;font-weight:800;min-height:2.3em;border-radius:1.15em;padding:0 1em}
@@ -82,7 +83,7 @@ i.dot{width:1em;height:1em;border-radius:50%;display:inline-block;flex:none}
 </div>
 <div id="card" hidden><h2 class="out"></h2><p></p><div class="pair"><button class="big" id="yes"></button><button class="big" id="no" style="background:#fff;color:var(--ink);box-shadow:0 5px 0 #a5b5be">Menu</button></div></div>
 <div id="chips"><button id="sound" hidden>Click once for sound</button><button id="full">Full screen</button></div>
-<script src="../vendor/qrcode.js"></script><script src="../vendor/three.min.js"></script><script src="../net.js"></script><script src="../swing/link.js"></script><script src="tennis.js"></script>
+<script src="../vendor/qrcode.js"></script><script src="../vendor/three.min.js"></script><script src="../net.js"></script><script src="../swing/link.js"></script><script src="tennis.js"></script><script src="cast.js"></script>
 <script>if (!document.createElement('canvas').getContext('webgl2')) document.getElementById('line').textContent = 'This browser cannot draw 3D. Open this page in Firefox, Chrome or Edge on the PC.';</script>
 <script src="world.js"></script><script src="people.js"></script><script src="show.js"></script><script src="main.js"></script>
 </body>
