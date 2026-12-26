@@ -1,11 +1,14 @@
 // world.js: the harbourfront court. One end looks across the harbour to Hong Kong Island, the other back at Kowloon.
 (function (root) {
 'use strict';
-const H = root.THEME, T = THREE, { sin, cos, PI, abs, min, max } = Math, clamp = (v, a, b) => max(a, min(b, v)); let seed = 11; const R = () => (seed = (seed * 16807) % 2147483647) / 2147483647, pick = a => a[R() * a.length | 0];
-const sc = new T.Scene(), box = new T.BoxGeometry(1, 1, 1), sph = new T.SphereGeometry(1, 24, 16); sc.fog = new T.Fog(0xcdeefb, 95, 440);
+const T = THREE, { sin, cos, PI, abs, min, max } = Math, clamp = (v, a, b) => max(a, min(b, v)); let seed = 11; const R = () => (seed = (seed * 16807) % 2147483647) / 2147483647, pick = a => a[R() * a.length | 0];
+const scene = new T.Scene(), box = new T.BoxGeometry(1, 1, 1), sph = new T.SphereGeometry(1, 24, 16), dot = new T.IcosahedronGeometry(1, 0); scene.fog = new T.Fog(0xcdeefb, 95, 440);
 const lam = (c, o) => new T.MeshLambertMaterial({ color: c, ...o }), basic = (c, o) => new T.MeshBasicMaterial({ color: c, ...o });
 const add = (p, g, m, x = 0, y = 0, z = 0, s) => { const o = new T.Mesh(g, m); o.position.set(x, y, z); if (s) Array.isArray(s) ? o.scale.set(...s) : o.scale.setScalar(s); p.add(o); return o; };
 
+// Everything below is one court with its own colours. H: its colours, sc: what holds it.
+function build(H) {
+seed = 11; const sc = new T.Group(); scene.add(sc);
 /* ---- light, sky, sea ---- */
 const hemi = new T.HemisphereLight(0xffffff, 0xd8b98c, 1.6), sun = new T.DirectionalLight(0xfff3d8, 3); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); Object.assign(sun.shadow.camera, { left: -17, right: 17, top: 20, bottom: -20, near: 5, far: 90 }); sun.shadow.bias = -.0006; sun.shadow.normalBias = .03; sc.add(hemi, sun, sun.target);
 const U = v => ({ value: v }), C = c => new T.Color(c);
@@ -18,7 +21,7 @@ vec2 p=vec2(n.x*sign(-n.z)*5.+n.y*5.+t*.004,n.y*21.-n.x*1.6);float f=ns(p)*.55+n
 #include <tonemapping_fragment>
 #include <colorspace_fragment>
 }` });
-add(sc, new T.SphereGeometry(760, 32, 20), skyM);
+add(sc, new T.SphereGeometry(760, 32, 20), skyM).renderOrder = 9; // last, so that only the sky you can see is worked out
 // Lights across the water leave long streaks towards you at night.
 const seaM = new T.ShaderMaterial({ uniforms: { t: U(0), n: U(C(0)), f: U(C(0)), h: U(C(0)), glow: U(0) }, vertexShader: 'varying vec3 p;void main(){vec4 w=modelMatrix*vec4(position,1.);p=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}',
   fragmentShader: `varying vec3 p;uniform float t,glow;uniform vec3 n,f,h;float r(float x){return fract(sin(x*91.7)*437.5);}float g(float u,float x,float w){u=(u-x)/w;return exp(-u*u);}
@@ -29,7 +32,7 @@ float br=.45+.55*smoothstep(-.3,.7,sin(p.z*1.7+t*1.3+sin(p.x*.6)*1.5));c+=glow*q
 #include <tonemapping_fragment>
 #include <colorspace_fragment>
 }` });
-{ const s = add(sc, new T.PlaneGeometry(1500, 720), seaM, 0, -1.7, -386); s.rotation.x = -PI / 2; }
+{ const s = add(sc, new T.PlaneGeometry(1500, 720), seaM, 0, -1.7, -386); s.rotation.x = -PI / 2; s.renderOrder = 8; }
 
 /* ---- the court ---- */
 const { W1, W2, L, SV } = TENNIS, outer = lam(H.ground), inner = lam(H.court), white = lam(0xffffff), paint = lam(H.line), post = lam(H.post);
@@ -67,7 +70,7 @@ function drum(x, z, rx, rz, h, col, { y = 0, cell = .62, skin = 'band', turn = 0
 const beam = (p, a, b, w, m) => { const A = new T.Vector3(...a), B = new T.Vector3(...b), o = add(p, box, m, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2, [w, A.distanceTo(B), w]); o.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), B.sub(A).normalize()); return o; };
 function hill(x, z, r, h, sd, col, sq = 1) { const g = new T.SphereGeometry(1, 64, 24, 0, PI * 2, 0, PI / 2), a = g.attributes.position, c = [], k = C(), hi = C(col), dk = C(col).offsetHSL(.02, .02, -.08); for (let i = 0; i < a.count; i++) { const X = a.getX(i), Y = a.getY(i), Z = a.getZ(i), an = Math.atan2(Z, X), n = 1 + .14 * sin(an * 3 + sd) + .08 * sin(an * 7 + sd * 2), q = Y ** 1.3 * (1 + .2 * sin(X * 6 + sd) + .1 * sin(X * 14 + sd * 3)); a.setXYZ(i, X * r * n, q * h, Z * r * n * sq); k.copy(hi).lerp(dk, clamp(.5 + .5 * sin(X * 9 + sd * 3) * cos(Z * 8), 0, 1)); c.push(k.r, k.g, k.b); } g.setAttribute('color', new T.Float32BufferAttribute(c, 3)); g.computeVertexNormals(); return add(far, g, new T.MeshLambertMaterial({ vertexColors: true }), x, -1.7, z); }
 
-let prismM = null;
+let prismM = null, wheel = null;
 /* Across the harbour: Central, from the photo. Left to right it runs from the Convention Centre past the triangles, the bank, the portholes and
    the tallest tower to the spire. Heights keep the photo's proportions, and gaps between the landmarks are filled with ordinary buildings. */
 { const Z = -160, W = lam(0xf4f8fa), silver = H.tower, dark = lam(0x33485a), on = c => lam(c), g = shine;
@@ -110,8 +113,8 @@ let prismM = null;
   for (const [x, s, y] of [[-62, 1, 2.3], [-66.5, .8, 3.3], [-57.5, .78, 3.1]]) add(far, new T.SphereGeometry(1, 28, 12, 0, PI * 2, 0, PI / 2), lam(H.hall), x, y - 1.3, Z + 10, [9 * s, 2.3 * s, 6 * s]); tower(-62, Z + 9, 14, 2.4, 9, H.glass[2], { skin: 'band' });
   tower(-77, Z - 10, 5, 15.6, 5, H.gold[0], { turn: .4, skin: 'rib', cell: .5 }); add(g, new T.ConeGeometry(3.6, 3.6, 4), on(H.gold[1]), -77, 17.4, Z - 10).rotation.y = .4 + PI / 4; add(g, new T.CylinderGeometry(.08, .16, 5, 6), on(0xfff0c8), -77, 21, Z - 10); tower(-50, Z - 7, 3.6, 12.4, 3.4, 0x8d98a3, { skin: 'win' }); add(g, box, on(0xf4faff), -50, 12.7, Z - 7, [2.6, 1, 2.4]);
   // the piers, the wheel and a string of lamps along the water
-  for (let i = 0; i < 6; i++) { const x = 15 + i * 5; add(far, box, lam(0xf6f3ea), x, .9, Z + 11, [3.6, 1.8, 5]); add(far, box, lam(H.ferry), x, 2, Z + 11, [4, .35, 5.4]); add(g, box, on(0xffd9a0), x, .8, Z + 13.6, [3.2, .7, .05]); } for (let x = -120; x < 120; x += 2.1) add(g, sph, on(pick([0xffd28c, 0xffe3b5, 0xffc070])), x + R(), .75, Z + 10.4, .17);
-  const wh = new T.Group(); wh.position.set(2, 4.9, Z + 8); add(wh, new T.TorusGeometry(4.3, .15, 8, 48), white); add(wh, new T.TorusGeometry(3.7, .07, 6, 48), white); for (let i = 0; i < 14; i++) { const a = i / 14 * PI * 2; add(wh, box, white, cos(a) * 2.15, sin(a) * 2.15, 0, [4.3, .06, .06]).rotation.z = a; add(wh, box, glowM, cos(a) * 4.3, sin(a) * 4.3, 0, [.55, .55, .55]).geometry = (() => { const q = box.clone(), n = q.attributes.position.count; q.setAttribute('color', new T.Float32BufferAttribute(Array(n).fill([1, .93, .8]).flat(), 3)); return q; })(); } sc.add(wh); root.WHEEL = wh; for (const k of [-1, 1]) add(far, box, white, 2 + k * 1.25, 2.2, Z + 8.3, [.22, 5.4, .22]).rotation.z = k * .48; }
+  for (let i = 0; i < 6; i++) { const x = 15 + i * 5; add(far, box, lam(0xf6f3ea), x, .9, Z + 11, [3.6, 1.8, 5]); add(far, box, lam(H.ferry), x, 2, Z + 11, [4, .35, 5.4]); add(g, box, on(0xffd9a0), x, .8, Z + 13.6, [3.2, .7, .05]); } for (let x = -120; x < 120; x += 2.1) add(g, dot, on(pick([0xffd28c, 0xffe3b5, 0xffc070])), x + R(), .75, Z + 10.4, .17);
+  const wh = new T.Group(); wh.position.set(2, 4.9, Z + 8); add(wh, new T.TorusGeometry(4.3, .15, 8, 48), white); add(wh, new T.TorusGeometry(3.7, .07, 6, 48), white); for (let i = 0; i < 14; i++) { const a = i / 14 * PI * 2; add(wh, box, white, cos(a) * 2.15, sin(a) * 2.15, 0, [4.3, .06, .06]).rotation.z = a; add(wh, box, glowM, cos(a) * 4.3, sin(a) * 4.3, 0, [.55, .55, .55]).geometry = (() => { const q = box.clone(), n = q.attributes.position.count; q.setAttribute('color', new T.Float32BufferAttribute(Array(n).fill([1, .93, .8]).flat(), 3)); return q; })(); } sc.add(wh); wheel = wh; for (const k of [-1, 1]) add(far, box, white, 2 + k * 1.25, 2.2, Z + 8.3, [.22, 5.4, .22]).rotation.z = k * .48; }
 
 /* our own promenade */
 const pave = lam(H.pave), stone = lam(H.stone), leaf = H.leaf;
@@ -133,15 +136,18 @@ const pave = lam(H.pave), stone = lam(H.stone), leaf = H.leaf;
   // upright shop signs, lit at night
   const word = (t, bg, fg) => { const c = document.createElement('canvas'), n = t.length; c.width = 96; c.height = 96 * n + 12; const g = c.getContext('2d'); g.fillStyle = bg; g.fillRect(0, 0, 96, c.height); g.strokeStyle = fg; g.lineWidth = 5; g.strokeRect(6, 6, 84, c.height - 12); g.fillStyle = fg; g.font = '900 72px "Noto Sans TC","PingFang TC","Microsoft JhengHei","Noto Sans CJK TC",sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; [...t].forEach((k, i) => g.fillText(k, 48, 58 + i * 96)); const q = new T.CanvasTexture(c); q.colorSpace = T.SRGBColorSpace; return [q, n]; };
   for (const [t, x, y, zz, bg, fg] of [['茶餐廳', -20, 6.4, 50, H.signs[0], '#ffe9a8'], ['雲吞麵', -9, 7.4, 50.5, H.signs[1], '#fff3c9'], ['網球', 2.5, 6, 50, H.signs[2], '#ffffff'], ['涼茶', 27, 6.4, 50, H.signs[3], '#5a1208'], ['冰室', 38, 7, 50.5, H.signs[4], '#ffe1ee'], ['大排檔', -33, 7.2, 50.5, H.signs[5], '#fff0d0']]) { const [q, n] = word(t, bg, fg), m = new T.MeshLambertMaterial({ map: q, emissive: 0xffffff, emissiveMap: q, emissiveIntensity: .1, side: T.DoubleSide }); add(sc, new T.PlaneGeometry(2, 2 * n + .25), m, x, y, zz).rotation.y = PI; lit.push(m); } }
-function join() {
-  const merge = (list, names) => { const g = new T.BufferGeometry(); for (const [n, s] of names) { const out = new Float32Array(list.reduce((a, q) => a + q.attributes[n].count * s, 0)); let at = 0; for (const q of list) { out.set(q.attributes[n].array, at); at += q.attributes[n].count * s; } g.setAttribute(n, new T.BufferAttribute(out, s)); } return g; };
-  const flatten = (group, key) => { const by = new Map(); group.updateMatrixWorld(true); group.traverse(m => { if (!m.isMesh) return; const k = key(m); if (!by.has(k)) by.set(k, []); const g = m.geometry.index ? m.geometry.toNonIndexed() : m.geometry.clone(); g.applyMatrix4(m.matrixWorld); if (!m.material.vertexColors) { const n = g.attributes.position.count, c = new Float32Array(n * 3); for (let i = 0; i < n; i++) m.material.color.toArray(c, i * 3); g.setAttribute('color', new T.BufferAttribute(c, 3)); } by.get(k).push(g); }); return by; }, three = [['position', 3], ['normal', 3], ['color', 3]];
+const merge = (list, names) => { const g = new T.BufferGeometry(); for (const [n, s] of names) { const out = new Float32Array(list.reduce((a, q) => a + q.attributes[n].count * s, 0)); let at = 0; for (const q of list) { out.set(q.attributes[n].array, at); at += q.attributes[n].count * s; } g.setAttribute(n, new T.BufferAttribute(out, s)); } return g; };
+const flatten = (group, key) => { const by = new Map(); group.updateMatrixWorld(true); group.traverse(m => { if (!m.isMesh) return; const k = key(m); if (!by.has(k)) by.set(k, []); const g = m.geometry.index ? m.geometry.toNonIndexed() : m.geometry.clone(); g.applyMatrix4(m.matrixWorld); if (!m.material.vertexColors) { const n = g.attributes.position.count, c = new Float32Array(n * 3); for (let i = 0; i < n; i++) m.material.color.toArray(c, i * 3); g.setAttribute('color', new T.BufferAttribute(c, 3)); } by.get(k).push(g); }); return by; }, three = [['position', 3], ['normal', 3], ['color', 3]];
+// Something that moves as a whole: drawn as one piece, or two if some of it glows.
+const solid = new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide }), weld = g => { const { position: p, rotation: r, scale: s } = g.clone(false); g.position.set(0, 0, 0); g.rotation.set(0, 0, 0); g.scale.set(1, 1, 1); const by = flatten(g, m => m.material === glowM); g.clear(); for (const [k, list] of by) g.add(new T.Mesh(merge(list, three), k ? glowM : solid)); g.position.copy(p); g.rotation.copy(r); g.scale.copy(s); };
+{
   for (const [k, list] of flatten(still, m => (m.castShadow ? 1 : 0) + (m.receiveShadow ? 2 : 0) + (m.material.side === T.DoubleSide ? 4 : 0))) { const m = new T.Mesh(merge(list, three), new T.MeshLambertMaterial({ vertexColors: true, side: k & 4 ? T.DoubleSide : T.FrontSide })); m.castShadow = !!(k & 1); m.receiveShadow = !!(k & 2); sc.add(m); }
   for (const [, list] of flatten(far, () => 0)) sc.add(new T.Mesh(merge(list, three), farM)); for (const [, list] of flatten(shine, () => 0)) sc.add(new T.Mesh(merge(list, three), glowM)); for (const k in parts) if (parts[k].length) sc.add(new T.Mesh(merge(parts[k], [...three, ['uv', 2]]), skinM[k]));
-} join();
+  weld(wheel);
+}
 
 /* ---- boats and clouds ---- */
-const boats = []; { const boat = (x, z, v, build) => { const b = new T.Group(); b.position.set(x, -1.6, z); build(b); sc.add(b); boats.push({ b, v }); if (v < 0) b.scale.x *= -1; };
+const boats = []; { const boat = (x, z, v, build) => { const b = new T.Group(); b.position.set(x, -1.6, z); build(b); weld(b); sc.add(b); boats.push({ b, v }); if (v < 0) b.scale.x *= -1; };
   const ferry = b => { b.scale.setScalar(1.25); add(b, box, lam(H.ferry), 0, .7, 0, [11, 1.5, 3.4]); for (const s of [-1, 1]) add(b, new T.CylinderGeometry(1.7, 1.5, 1.5, 16, 1, false), lam(H.ferry), s * 5.5, .7, 0); add(b, box, white, 0, 2, 0, [11.4, 1.1, 3.1]); add(b, box, lam(H.post), 0, 2.05, 0, [10.6, .5, 3.16]); add(b, box, lam(H.ferry), 0, 2.7, 0, [12.2, .2, 3.6]); add(b, box, white, 0, 3.3, 0, [8.6, 1, 2.8]); add(b, box, lam(H.post), 0, 3.35, 0, [8, .45, 2.86]); add(b, box, white, 0, 3.95, 0, [9.6, .16, 3.3]); add(b, new T.CylinderGeometry(.42, .5, 1.5, 14), white, 0, 4.7, 0); add(b, new T.CylinderGeometry(.44, .44, .4, 14), lam(0x17324d), 0, 5.3, 0); };
   boat(-52, -72, 1.5, ferry); boat(64, -104, -1.3, ferry);
   boat(34, -86, -.7, b => { add(b, sph, lam(H.hull), 0, .5, 0, [5, 1.4, 1.5]); add(b, box, lam(H.hull), -4, 1.7, 0, [2.2, 1.4, 1.8]); for (const [x, h, w] of [[-2.9, 5, 2.2], [0, 8, 3.4], [3.1, 5.6, 2.4]]) { add(b, box, lam(0x5b3a22), x, h * .55, 0, [.14, h * 1.1, .14]); const s = new T.Shape(); s.moveTo(-w * .45, 1.6); s.lineTo(w * .55, 1.9); s.quadraticCurveTo(w * .95, h * .7, w * .2, h * 1.12); s.lineTo(-w * .4, h * .95); s.closePath(); add(b, new T.ShapeGeometry(s), lam(H.sails, { side: T.DoubleSide }), x, 0, .1); for (let i = 1; i < 5; i++) add(b, box, lam(H.sailRib), x + w * .1, 1.7 + i * h * .17, .14, [w * .95, .07, .04]).rotation.z = .05; } });
@@ -154,6 +160,11 @@ const cm = [new T.CapsuleGeometry(.25, .36, 4, 10), new T.SphereGeometry(.24, 14
 function crowdStep(t) { crowd.forEach((c, i) => { const j = max(0, sin(t * (7 + c.p % 3) + c.p)) * excite * .5 + sin(t * 1.6 + c.p) * .015; D.rotation.set(0, 0, sin(t * 3 + c.p) * .1 * excite); D.position.set(c.x, c.y + .42 + j, c.z); D.updateMatrix(); cm[0].setMatrixAt(i, D.matrix); D.position.y += .58; D.updateMatrix(); cm[1].setMatrixAt(i, D.matrix); D.position.y += .02; D.updateMatrix(); cm[2].setMatrixAt(i, D.matrix); }); for (const m of cm) m.instanceMatrix.needsUpdate = true; }
 
 /* ---- time of day ---- */
-function look(k) { const q = H[k] || H.day, u = skyM.uniforms, v = seaM.uniforms; u.a.value.set(q.a); u.b.value.set(q.b); u.s.value.set(...q.s); u.g.value.set(q.g); sun.color.set(q.sun); sun.intensity = q.si; sun.position.set(...q.p); hemi.color.set(q.h); hemi.groundColor.set(q.hg); hemi.intensity = q.hi; v.n.value.set(q.n); v.f.value.set(q.f); v.h.value.set(q.hz); v.glow.value = q.glow; sc.fog.color.set(q.b); root.EXPOSURE = q.ex; for (const [m, c] of [[outer, H.ground], [inner, H.court]]) m.color.set(c).multiply(C(q.floor || 0xffffff)); clM.color.set(q.cl); clM.emissive.set(q.cl); clM.emissiveIntensity = k === 'night' ? .1 : .3; for (const m of Object.values(skinM)) { m.emissiveIntensity = q.w; m.color.set(q.city || 0xffffff); } farM.color.set(q.city || 0xffffff); prismM.color.set(H.prism).multiply(C(q.city || 0xffffff)); glowM.color.set(q.city || 0xffffff); glowM.emissiveIntensity = q.w * 1.1; u.k.value.set(q.kc ?? 0xffffff); u.c1.value.set(q.b).lerp(C(q.a), .42); if (q.mid) u.c1.value.set(q.mid); u.m.value = q.km ?? .5; clouds.visible = k !== 'night'; for (const m of lit) m.emissiveIntensity = q.l; }
-root.WORLD = { sc, look, cheer(v) { excite = max(excite, v); }, step(t, dt) { seaM.uniforms.t.value = skyM.uniforms.t.value = t; excite = max(0, excite - dt * .45); for (const o of boats) { o.b.position.x += o.v * dt; if (abs(o.b.position.x) > 95) o.b.position.x = -Math.sign(o.v) * 95; o.b.rotation.z = sin(t * .8 + o.v * 5) * .015; } clouds.position.x = sin(t * .01) * 30; WHEEL.rotation.z = t * .04; crowdStep(t); } };
+function look(k) { const q = H[k] || H.day, u = skyM.uniforms, v = seaM.uniforms; u.a.value.set(q.a); u.b.value.set(q.b); u.s.value.set(...q.s); u.g.value.set(q.g); sun.color.set(q.sun); sun.intensity = q.si; sun.position.set(...q.p); hemi.color.set(q.h); hemi.groundColor.set(q.hg); hemi.intensity = q.hi; v.n.value.set(q.n); v.f.value.set(q.f); v.h.value.set(q.hz); v.glow.value = q.glow; scene.fog.color.set(q.b); root.EXPOSURE = q.ex; for (const [m, c] of [[outer, H.ground], [inner, H.court]]) m.color.set(c).multiply(C(q.floor || 0xffffff)); clM.color.set(q.cl); clM.emissive.set(q.cl); clM.emissiveIntensity = k === 'night' ? .1 : .3; for (const m of Object.values(skinM)) { m.emissiveIntensity = q.w; m.color.set(q.city || 0xffffff); } farM.color.set(q.city || 0xffffff); prismM.color.set(H.prism).multiply(C(q.city || 0xffffff)); glowM.color.set(q.city || 0xffffff); glowM.emissiveIntensity = q.w * 1.1; u.k.value.set(q.kc ?? 0xffffff); u.c1.value.set(q.b).lerp(C(q.a), .42); if (q.mid) u.c1.value.set(q.mid); u.m.value = q.km ?? .5; clouds.visible = k !== 'night'; for (const m of lit) m.emissiveIntensity = q.l; }
+return { group: sc, look, cheer(v) { excite = max(excite, v); }, step(t, dt) { seaM.uniforms.t.value = skyM.uniforms.t.value = t; excite = max(0, excite - dt * .45); for (const o of boats) { o.b.position.x += o.v * dt; if (abs(o.b.position.x) > 95) o.b.position.x = -Math.sign(o.v) * 95; o.b.rotation.z = sin(t * .8 + o.v * 5) * .015; } clouds.position.x = sin(t * .01) * 30; wheel.rotation.z = t * .04; crowdStep(t); } };
+}
+const built = {}; let at = null, time = 'day';
+root.WORLD = { sc: scene, look(k) { time = k; at.look(k); }, cheer(v) { at.cheer(v); }, step(t, dt) { at.step(t, dt); },
+  court(id) { at = built[id] ||= build(root.THEMES[id]); for (const k in built) built[k].group.visible = built[k] === at; at.look(time); } };
+WORLD.court(root.COURT);
 })(globalThis);

@@ -7,8 +7,10 @@ Tennis comes first, then bowling, golf and swordplay, all set in Hong Kong.
 |---|---|
 | `src/worker.js` | The room. It passes messages between the PC and the phones |
 | `public/swing/` | The arm-swing test and phone controller |
-| `public/game/` | The game on the big screen: `tennis.js` holds the rules, `world.js` the harbourfront, `people.js` the players, `show.js` the drawing, `main.js` everything else |
+| `public/game/` | The game on the big screen: `tennis.js` holds the rules, `theme.js` the colours, `world.js` the harbourfront, `people.js` the players, `show.js` the drawing, `main.js` everything else |
 | `docs/swing-message.md` | The messages that both halves agree on |
+
+Every colour is in `public/game/theme.js`, one set for each court: Garden Lawn and Blue Hard Court. `node tools/looks.cjs <folder>` takes pictures of both.
 
 The players come from `public/game/cast.js`. After changing it, run `node tools/faces.cjs` to redraw the portraits.
 

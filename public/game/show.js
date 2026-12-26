@@ -21,7 +21,7 @@ root.SHOW = {
   cast(list) { for (const p of people) { p.c.g.traverse(m => m.geometry && m.geometry.dispose()); sc.remove(p.c.g); } people = list.map(o => { const p = person(o); sc.add(p.c.g); return p; }); for (const q of balls) q.hist.length = 0; return people; },
   people: () => people, balls, cams, rd,
   ring(p, s, c, floor) { const r = rings[ri++ % rings.length]; r.o.position.set(p.x, floor ? .05 : p.y, p.z); r.s = s; r.t = 0; r.floor = !!floor; r.o.material.color.set(c); },
-  burst(p, n) { for (let i = 0; i < n; i++) { const b = bits[bi++ % bits.length]; b.o.position.set(p.x, p.y, p.z); b.v.set(Math.random() - .5, Math.random() * .8, Math.random() - .5).multiplyScalar(9); b.t = 0; } },
+  burst(p, n) { for (let i = 0; i < n; i++) { const b = bits[bi++ % bits.length]; b.o.position.set(p.x, p.y, p.z); b.o.material.color.set(root.THEME.ui.hi); b.v.set(Math.random() - .5, Math.random() * .8, Math.random() - .5).multiplyScalar(9); b.t = 0; } },
   kick(view) { if (!calm) { punch[view] = 1; shake = .1; } },
   heat(i, c, w) { balls[i].col.set(c); balls[i].w = w; }, cool(i) { balls[i].hist.length = 0; balls[i].col.copy(white); balls[i].w = .1; },
   slower() { if (pr > 1) { pr = max(1, pr - .5); size(); return true; } return false; }, wideFor(dbl) { wide = dbl ? 1 : 0; }, size,
