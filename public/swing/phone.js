@@ -1,0 +1,59 @@
+// phone.js: the racket. It reads the phone's motion, tells the PC about swings, and shows what the PC says.
+{
+const $ = i => document.getElementById(i), now = () => performance.now(), store = (k, v) => { try { return v === undefined ? localStorage.getItem(k) : localStorage.setItem(k, v); } catch { return null; } };
+const room = (location.hash.slice(1).match(/^[BCDFGHJKLMNPQRSTVWXZ]{4}$/) || [])[0], id = store('si.id') || NET.id(); store('si.id', id);
+const COLORS = [['#f0705a', '#b94733'], ['#12a5b5', '#0b7480'], ['#e0a100', '#a97700'], ['#7f6bd8', '#5a48ab']];
+let left = store('si.left') === '1', det = swingDetector({ left }), link = null, motion = false, moved = 0, q = null, lastTurn = 0, act = null, wake = null, stage = 'hello', swipe = null;
+
+/* ---- sound ---- */
+let ac = null, nb = null;
+const snd = {
+  init() { try { ac ||= new (window.AudioContext || webkitAudioContext)(); ac.resume(); if (!nb) { nb = ac.createBuffer(1, ac.sampleRate, ac.sampleRate); const d = nb.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; } } catch { ac = null; } },
+  noise(f, qv, d, v, a = .002) { if (!ac) return; const s = ac.createBufferSource(), b = ac.createBiquadFilter(), g = ac.createGain(), t = ac.currentTime; s.buffer = nb; s.loop = true; b.type = 'bandpass'; b.frequency.value = f; b.Q.value = qv; g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(v, t + a); g.gain.exponentialRampToValueAtTime(.0001, t + a + d); s.connect(b).connect(g).connect(ac.destination); s.start(t, Math.random() * .5); s.stop(t + a + d + .05); },
+  tone(f, e, d, v, ty = 'sine') { if (!ac) return; const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime; o.type = ty; o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(e, t + d); g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.0001, t + d); o.connect(g).connect(ac.destination); o.start(t); o.stop(t + d + .02); },
+  whoosh() { this.noise(900, .8, .15, .25, .03); }, hit(best) { this.noise(1900, 1, .07, .9); this.tone(420, 140, .13, .8, 'triangle'); if (best) this.tone(1320, 1310, .35, .25); }, miss() { this.tone(200, 120, .18, .3); }
+};
+/* ---- motion ---- */
+const flash = () => { document.body.style.background = '#fff'; setTimeout(() => document.body.style.background = '', 60); };
+function swung(m, source) { if (stage !== 'play') return; m.t = link.pcTime(m.t); if (m.k === 'swing') { snd.whoosh(); flash(); link.sure({ ...m, dir: 0, source }); } else link.sure(m); }
+addEventListener('deviceorientation', e => { if (e.alpha == null && e.beta == null) return; const t = now(); q = det.orient(t, e.alpha || 0, e.beta, e.gamma); if (stage === 'play' && t - lastTurn > (link.direct() ? 15 : 55)) { lastTurn = t; link.fast({ k: 'turn', q: q.map(v => +v.toFixed(4)) }); } });
+addEventListener('devicemotion', e => { const r = e.rotationRate; if (!r || r.alpha == null) return; moved++; const m = det.motion(now(), r); if (m) swung(m, 'motion'); if (stage === 'warm') warm(); });
+const ask = async T => { try { return typeof T !== 'undefined' && T.requestPermission ? await T.requestPermission() : 'granted'; } catch { return 'denied'; } };
+async function awake() { try { if (!wake && navigator.wakeLock) { wake = await navigator.wakeLock.request('screen'); wake.addEventListener('release', () => wake = null); } } catch { /* not allowed right now */ } }
+/* ---- starting ---- */
+let warmed = 0;
+function warm() { const n = det.info(); if (n.sure || now() - warmed > 9000) aim(); }
+function aim() { stage = 'aim'; show('Point the top of your phone at the TV', 'Ready'); act = () => { act = null; join(); }; }
+function join() {
+  stage = 'play'; show('Connecting…');
+  const ua = navigator.userAgent, v = (ua.match(/Version\/([\d.]+)/) || ua.match(/Chrome\/(\d+)/) || [])[1] || '', kind = /iPhone/.test(ua) ? 'iPhone, Safari ' + v : /iPad/.test(ua) ? 'iPad, Safari ' + v : /Android/.test(ua) ? 'Android, Chrome ' + v : 'Other browser ' + v, s = NET.id();
+  link = phoneLink({ room, id, hi: () => ({ s, motion, left, q, kind: `${kind}, ${screen.width}x${screen.height}`, order: det.info().way, rate: det.info().rate }), on: heard,
+    state: k => { if (k === 'nopc') show('Waiting for the TV page', null, 'Open it on the PC and keep it open'); if (k === 'full') show('Four phones are already in'); if (k === 'other') show('This phone joined in another tab'); if (k === 'lost') $('lk').textContent = 'Reconnecting'; } });
+  setInterval(() => { const t = link.trip(); if (t != null) $('lk').textContent = `${link.direct() ? 'Direct' : 'Via Cloudflare'} ${Math.round(t / 2)} ms`; }, 700);
+}
+$('start').onclick = async () => {
+  snd.init(); if (!room) { $('msg').textContent = 'Scan the code on the TV to join.'; return; }
+  await Promise.all([ask(window.DeviceMotionEvent), ask(window.DeviceOrientationEvent)]); moved = 0; // the readings themselves say whether it was allowed
+  awake(); $('msg').textContent = 'Checking the motion sensor…';
+  await new Promise(r => setTimeout(r, 700)); motion = moved > 5;
+  $('hello').hidden = true; $('play').hidden = false;
+  if (motion) { stage = 'warm'; warmed = now(); show('Turn your phone about gently', null, 'All directions, a few seconds'); } else { join(); }
+};
+$('hand').onclick = e => { const b = e.target.closest('button'); if (!b) return; left = b.dataset.h === '1'; store('si.left', left ? '1' : '0'); det.set({ left }); hands(); };
+const hands = () => document.querySelectorAll('#hand button').forEach(b => b.setAttribute('aria-pressed', (b.dataset.h === '1') === left)); hands();
+/* ---- what the PC says ---- */
+function show(text, btn, sub = '') { $('hint').textContent = text; $('sub').textContent = sub; $('act').hidden = !btn; $('act').textContent = btn || ''; $('rep').hidden = true; }
+function heard(m) {
+  if (m.k === 'seat') { const c = COLORS[(m.n - 1) % 4]; document.documentElement.style.setProperty('--c', c[0]); document.documentElement.style.setProperty('--d', c[1]); $('pn').textContent = 'Player ' + m.n; if (m.on) det.set({ on: m.on }); }
+  if (m.k === 'hint') { show(m.text, m.btn, m.sub || (motion ? '' : 'No motion sensor. Swipe to swing')); act = m.btn ? () => { link.sure({ k: 'tap', q }); show('Got it'); act = null; } : null; }
+  if (m.k === 'feel') m.kind === 'miss' ? snd.miss() : snd.hit(m.kind === 'perfect');
+  if (m.k === 'probe') { let n = m.n; const go = () => { link.sure({ k: 'probe' }); if (--n > 0) setTimeout(go, m.gap); }; go(); }
+  if (m.k === 'report') { show('Test finished', 'Copy results'); $('rep').hidden = false; $('rep').value = m.text; act = async () => { let ok = true; try { await navigator.clipboard.writeText(m.text); } catch { $('rep').focus(); $('rep').select(); try { ok = document.execCommand('copy'); } catch { ok = false; } } $('act').textContent = ok ? 'Copied' : 'Press and hold the text to copy'; }; }
+}
+$('act').onclick = () => act && act();
+/* ---- swiping, when there is no motion sensor ---- */
+addEventListener('pointerdown', e => { if (stage !== 'play' || motion || e.target.closest('button,textarea')) return; swipe = { x: e.clientX, y: e.clientY, t: now() }; });
+addEventListener('pointermove', e => { if (!swipe) return; const dx = e.clientX - swipe.x, dy = e.clientY - swipe.y, d = Math.hypot(dx, dy); if (d < 34) return; const t = now(), v = Math.min(1, Math.max(.2, (d / Math.max(8, t - swipe.t) - .1) / 1.1)), side = (dx < 0) !== left ? 'forehand' : 'backhand'; swipe = null; swung({ k: 'swing', t, side, power: v }, 'swipe'); swung({ k: 'peak', t, side, power: v, top: 0, before: 0 }); });
+addEventListener('pointerup', () => swipe = null); addEventListener('pointercancel', () => swipe = null); addEventListener('contextmenu', e => e.preventDefault());
+document.addEventListener('visibilitychange', () => { if (!document.hidden && link) { link.again(); awake(); snd.init(); } });
+}
