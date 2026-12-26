@@ -15,7 +15,8 @@ const snd = {
 };
 /* ---- motion ---- */
 const flash = () => { document.body.style.background = '#fff'; setTimeout(() => document.body.style.background = '', 60); };
-function swung(m, source) { if (stage !== 'play') return; m.t = link.pcTime(m.t); if (m.k === 'swing') { snd.whoosh(); flash(); link.sure({ ...m, dir: 0, source }); } else link.sure(m); }
+let began = null; // where the phone pointed as the swing began
+function swung(m, source) { if (stage !== 'play') return; const at = source === 'motion' && q ? swingMaths.heading(q) : null; m.t = link.pcTime(m.t); if (m.k === 'swing') { began = at; snd.whoosh(); flash(); link.sure({ ...m, source }); } else { const way = swingMaths.middle(began, at); link.sure(way == null ? m : { ...m, way }); } }
 addEventListener('deviceorientation', e => { if (e.alpha == null && e.beta == null) return; const t = now(); q = det.orient(t, e.alpha || 0, e.beta, e.gamma); if (stage === 'play' && t - lastTurn > (link.direct() ? 15 : 55)) { lastTurn = t; link.fast({ k: 'turn', q: q.map(v => +v.toFixed(4)) }); } });
 addEventListener('devicemotion', e => { const r = e.rotationRate; if (!r || r.alpha == null) return; moved++; const m = det.motion(now(), r); if (m) swung(m, 'motion'); if (stage === 'warm') warm(); });
 const ask = async T => { try { return typeof T !== 'undefined' && T.requestPermission ? await T.requestPermission() : 'granted'; } catch { return 'denied'; } };
@@ -63,7 +64,7 @@ function heard(m) {
 $('act').onclick = () => act && act();
 /* ---- swiping, when there is no motion sensor ---- */
 addEventListener('pointerdown', e => { if (stage !== 'play' || motion || e.target.closest('button,textarea')) return; swipe = { x: e.clientX, y: e.clientY, t: now() }; });
-addEventListener('pointermove', e => { if (!swipe) return; const dx = e.clientX - swipe.x, dy = e.clientY - swipe.y, d = Math.hypot(dx, dy); if (d < 34) return; const t = now(), v = Math.min(1, Math.max(.2, (d / Math.max(8, t - swipe.t) - .1) / 1.1)), side = (dx < 0) !== left ? 'forehand' : 'backhand'; swipe = null; swung({ k: 'swing', t, side, power: v }, 'swipe'); swung({ k: 'peak', t, side, power: v, top: 0, before: 0 }); });
+addEventListener('pointermove', e => { if (!swipe) return; const dx = e.clientX - swipe.x, dy = e.clientY - swipe.y, d = Math.hypot(dx, dy); if (d < 34) return; const t = now(), v = Math.min(1, Math.max(.2, (d / Math.max(8, t - swipe.t) - .1) / 1.1)), side = (dx < 0) !== left ? 'forehand' : 'backhand'; swipe = null; swung({ k: 'swing', t, side, power: v }, 'swipe'); swung({ k: 'peak', t, side, power: v, top: 0, before: 0, dir: +(dx / d).toFixed(2) }, 'swipe'); });
 addEventListener('pointerup', () => swipe = null); addEventListener('pointercancel', () => swipe = null); addEventListener('contextmenu', e => e.preventDefault());
 document.addEventListener('visibilitychange', () => { if (!document.hidden && link) { link.again(); awake(); snd.init(); } });
 globalThis.PHONE = { show };

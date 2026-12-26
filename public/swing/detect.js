@@ -65,5 +65,9 @@ root.swingDetector = function (o = {}) {
     }
   };
 };
-root.swingMaths = { quat, upFrom };
+// Which way the top of the phone points, seen from above, in degrees to the left. Null when it points nearly straight up or down.
+const heading = ([x, y, z, w]) => { const a = 2 * (x * y - w * z), b = 1 - 2 * (x * x + z * z); return hypot(a, b) < .3 ? null : Math.round(Math.atan2(-a, b) / D); };
+// The middle of the arc from one heading to another. A hard swing starts further back and ends further round, so its middle still shows which way it went.
+const middle = (a, b) => a == null || b == null ? null : Math.round(a + (((b - a) % 360 + 540) % 360 - 180) / 2);
+root.swingMaths = { quat, upFrom, heading, middle };
 })(globalThis);

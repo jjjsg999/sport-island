@@ -52,7 +52,7 @@ i.dot{width:1em;height:1em;border-radius:50%;display:inline-block;flex:none}
 .row>div{display:flex;flex-wrap:wrap;gap:.35em;background:var(--soft);border-radius:1.1em;padding:.25em}
 .row button{flex:1 1 auto;min-height:2.3em;border-radius:.9em;background:none;font-weight:800;padding:0 .7em}
 .row button[aria-pressed=true]{background:var(--ink);color:#fff}
-.full #addr{display:none}.full .row{margin-bottom:.45em!important}.full .row button{min-height:1.8em}.full #list li{min-height:1.75em}.full #list .face{width:1.75em;height:1.75em}.full #qr{width:calc(var(--u)*9.8)}
+.full #addr{display:none}.full .row{margin-bottom:.3em!important}.full .big{min-height:1.85em}.full #keys{min-height:1.8em}.full .row button{min-height:1.8em}.full #list li{min-height:1.75em}.full #list .face{width:1.75em;height:1.75em}.full #qr{width:calc(var(--u)*9.8)}
 .big{background:var(--accent);color:var(--on-accent);font-weight:900;font-size:1.5em;min-height:2.3em;border-radius:1.15em;box-shadow:0 .16em 0 var(--deep);width:100%}
 .big:disabled{background:var(--soft);color:color-mix(in srgb,var(--ink) 55%,transparent);box-shadow:none;cursor:default}
 .small{background:var(--soft);font-weight:800;min-height:2.3em;border-radius:1.15em;padding:0 1em}
@@ -66,7 +66,7 @@ i.dot{width:1em;height:1em;border-radius:50%;display:inline-block;flex:none}
 #warm p{display:inline-block;margin:.5em 0 0;background:var(--panel);box-shadow:var(--lift);border-radius:1em;padding:.35em 1.1em;font-weight:800;font-size:1.2em}
 #chips{position:fixed;left:2vw;bottom:2.4vh;display:flex;gap:.6em}
 #chips button{background:color-mix(in srgb,var(--panel) 88%,transparent);border-radius:1em;font-weight:800;min-height:2.2em;padding:0 1em}
-.two.playing #chips,.playing #full{display:none}
+.two.playing #chips,.playing #full,.playing #prefs{display:none}
 @media(prefers-reduced-motion:reduce){.call.go,.call.hold{animation-timing-function:linear}}
 </style>
 </head>
@@ -86,8 +86,8 @@ i.dot{width:1em;height:1em;border-radius:50%;display:inline-block;flex:none}
   <button class="big" id="play" disabled>Play</button>
   <button class="small" id="keys">Join with the keyboard</button>
 </div>
-<div id="card" hidden><h2 class="out"></h2><p></p><div class="pair"><button class="big" id="yes"></button><button class="big" id="no" style="background:var(--panel);color:var(--ink);box-shadow:0 .16em 0 color-mix(in srgb,var(--ink) 25%,var(--panel))">Menu</button></div></div>
-<div id="chips"><button id="sound" hidden>Click once for sound</button><button id="full">Full screen</button></div>
+<div id="card" hidden><h2 class="out"></h2><p></p><div class="pair"><button class="big" id="yes"></button><button class="big" id="no" style="background:var(--panel);color:var(--ink);box-shadow:0 .16em 0 color-mix(in srgb,var(--ink) 25%,var(--panel))">Menu</button></div><button class="small" id="aim" hidden></button></div>
+<div id="chips"><button id="sound" hidden>Click once for sound</button><button id="full">Full screen</button><button id="prefs">Settings</button></div>
 <script src="../vendor/qrcode.js"></script><script src="../vendor/three.min.js"></script><script src="../net.js"></script><script src="../swing/link.js"></script><script src="tennis.js"></script><script src="cast.js"></script>
 <script>if (!document.createElement('canvas').getContext('webgl2')) document.getElementById('line').textContent = 'This browser cannot draw 3D. Open this page in Firefox, Chrome or Edge on the PC.';</script>
 <script src="world.js"></script><script src="people.js"></script><script src="show.js"></script><script src="main.js"></script>

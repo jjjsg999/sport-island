@@ -22,8 +22,8 @@ Messages that matter carry `i`, a number that counts up, and `s`, the time they 
 |---|---|
 | `{k:"hi", s, motion, left, q, kind, order, rate}` | On joining. `s` is new each time the page loads, `motion` is false if the player swipes, `left` is left-handed, `who` is the character this phone chose last time, `q` is where the phone pointed when aimed at the TV |
 | `{k:"ping", p}` | Clock check. `p` is the phone's own time in ms |
-| `{k:"swing", t, power, side, dir, source}` | The moment a swing clearly starts. Sent once per swing, straight away |
-| `{k:"peak", t, power, side, top, before}` | Follows each swing, once it is past top speed. Refines, never triggers. `top` and `before` are the swing's and the take-back's speeds in degrees a second |
+| `{k:"swing", t, power, side, source}` | The moment a swing clearly starts. Sent once per swing, straight away |
+| `{k:"peak", t, power, side, top, before, way, dir}` | Follows each swing, once it is past top speed. Refines, never triggers. `way` is where the top of the phone pointed in the middle of the swing. `top` and `before` are the swing's and the take-back's speeds in degrees a second |
 | `{k:"turn", q:[x,y,z,w]}` | Phone's orientation, up to 60 times a second directly or 18 through the room, for the live racket |
 | `{k:"tap", q, c}` | A button was pressed. `c` names it when there are several |
 | `{k:"rtc", d}` | Setting up the direct link |
@@ -31,7 +31,10 @@ Messages that matter carry `i`, a number that counts up, and `s`, the time they 
 - `t`: ms on the **PC's** clock (`performance.now()` of the PC page), worked out from the clock checks. This is when the swing happened, not when the message arrived.
 - `power`: 0 to 1. A normal swing is about 0.7.
 - `side`: `"forehand"`, `"backhand"` or `"overhead"`, for a right-handed player unless the phone is set to left-handed.
-- `dir`: -1 (to the player's left) to 1 (to the right). 0 if unsure. Only the harder mode uses it.
+- `way`: degrees to the left, seen from above, from any starting point. The PC compares it with the same person's earlier swings. Left out when the phone points nearly straight up or down.
+- `dir`: from a swipe only, -1 (to the left) to 1 (to the right).
+
+`way` and `dir` are used only when Aiming is set to Timing + swing.
 - `source`: `"motion"`, `"swipe"` or `"key"`.
 
 The PC decides what a swing means. While a player is serving, the first swing tosses the ball and the second hits it.

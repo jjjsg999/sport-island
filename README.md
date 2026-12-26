@@ -18,6 +18,5 @@ The players come from `public/game/cast.js`. After changing it, run `node tools/
 
 - Bowling, then golf and swordplay
 - Players making their own character, saved on the phone. A character is already a plain list of features, so this adds a page to choose them
-- A harder way to play tennis, where the direction of the swing steers the ball
 
 `npm install`, then `npm run dev` to run it and `npm run test:room` to test the room.
