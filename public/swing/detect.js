@@ -30,10 +30,13 @@ root.swingDetector = function (o = {}) {
     }
     up = u; upT = t; acc = { alpha: 0, beta: 0, gamma: 0, n: 0 };
   }
-  const side = b => { const share = abs(b.yaw) / max(1, b.turn); return share < .5 ? 'overhead' : (b.yaw > 0) !== S.left ? 'forehand' : 'backhand'; };
-  const power = v => max(.1, min(1, (v - 250) / 950));
+  const side = b => { const share = abs(b.round) / max(1, b.all); return share < .35 ? 'overhead' : (b.round > 0) !== S.left ? 'forehand' : 'backhand'; };
+  // Real swings on an iPhone 17 Pro peaked between 960 and 1710.
+  const power = v => max(.1, min(1, (v - 400) / 1400));
   return {
     set: k => Object.assign(S, k),
+    // A phone that has been here before already knows how its readings are ordered.
+    knows(name) { const i = WAYS.findIndex(w => w[0] === name); if (i >= 0) { way = i; sure = true; } return i >= 0; },
     info: () => ({ way: WAYS[way][0], sure, rate: Math.round(rate), count }),
     orient(t, alpha, beta, gamma) { learn(t, upFrom(beta, gamma)); return quat(alpha, beta, gamma); },
     // One motion reading. Returns nothing, or { k: 'swing' } as a swing starts, or { k: 'peak' } once it is past its fastest.
@@ -46,11 +49,11 @@ root.swingDetector = function (o = {}) {
       // Coming back from a swing is also fast, so the bar is raised for a moment after each one.
       const bar = last ? max(S.on, .6 * last.peak * exp(-max(0, t - last.end) / 500)) : S.on;
       let out = null;
-      if (!burst) { if (v > 120) burst = { t, turn: 0, yaw: 0, peak: 0, at: t, fired: false }; }
+      if (!burst) { if (v > 120) burst = { t, turn: 0, yaw: 0, round: 0, all: 0, peak: 0, at: t, fired: false }; }
       if (burst) {
-        const b = burst; if (!b.fired && b.sign && Math.sign(yaw) !== b.sign && abs(yaw) > 100) { before = b.peak; b.t = t; b.turn = b.yaw = b.peak = b.snap = 0; } // turned round: that was the take-back
+        const b = burst; if (!b.fired && b.sign && Math.sign(yaw) !== b.sign && abs(yaw) > 100) { before = b.peak; b.t = t; b.turn = b.yaw = b.peak = b.snap = b.round = b.all = 0; } // turned round: that was the take-back
         b.snap = max((b.snap || 0) * .8, (v - prev2) / (dt * 2000)); if (abs(yaw) > 60) b.sign = Math.sign(yaw);
-        b.turn += v * dt; b.yaw += yaw * dt; if (v > b.peak) { b.peak = v; b.at = t; }
+        b.turn += v * dt; b.yaw += yaw * dt; b.round += yaw * v * dt; b.all += v * v * dt; if (v > b.peak) { b.peak = v; b.at = t; }
         if (!b.fired && v > bar && prev > bar * .6 && b.turn > 4 && (b.snap > S.snap || v > bar * 2.2)) { b.fired = true; b.start = t; count++; out = { k: 'swing', t, side: side(b), power: power(v + max(0, v - prev) / dt * .05) }; }
         else if (b.fired && !b.told && (v < b.peak * .6 || t - b.start > 400)) { b.told = true; last = { peak: b.peak, end: t }; out = { k: 'peak', t: b.at, side: side(b), power: power(b.peak), top: Math.round(b.peak), before: Math.round(before) }; before = 0; }
         quiet = v < (b.told ? max(140, b.peak * .35) : 120) ? quiet + dt : 0;

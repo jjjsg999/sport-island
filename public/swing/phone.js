@@ -1,7 +1,8 @@
 // phone.js: the racket. It reads the phone's motion, tells the PC about swings, and shows what the PC says.
 {
 const $ = i => document.getElementById(i), now = () => performance.now(), store = (k, v) => { try { return v === undefined ? localStorage.getItem(k) : localStorage.setItem(k, v); } catch { return null; } };
-const room = (location.hash.slice(1).match(/^[BCDFGHJKLMNPQRSTVWXZ]{4}$/) || [])[0], id = store('si.id') || NET.id(); store('si.id', id);
+// The link ends in the room's code, and .g when it is for the game rather than the swing test.
+const [, room, game] = location.hash.slice(1).match(/^([BCDFGHJKLMNPQRSTVWXZ]{4})(\.g)?$/) || [], id = store('si.id') || NET.id(); store('si.id', id);
 const COLORS = [['#f0705a', '#b94733'], ['#12a5b5', '#0b7480'], ['#e0a100', '#a97700'], ['#7f6bd8', '#5a48ab']];
 let left = store('si.left') === '1', det = swingDetector({ left }), link = null, motion = false, moved = 0, q = null, lastTurn = 0, act = null, wake = null, stage = 'hello', swipe = null;
 
@@ -22,7 +23,7 @@ const ask = async T => { try { return typeof T !== 'undefined' && T.requestPermi
 async function awake() { try { if (!wake && navigator.wakeLock) { wake = await navigator.wakeLock.request('screen'); wake.addEventListener('release', () => wake = null); } } catch { /* not allowed right now */ } }
 /* ---- starting ---- */
 let warmed = 0;
-function warm() { const n = det.info(); if (n.sure || now() - warmed > 9000) aim(); }
+function warm() { const n = det.info(); if (n.sure || now() - warmed > 9000) { if (n.sure) store('si.order', n.way); game ? join() : aim(); } }
 function aim() { stage = 'aim'; show('Point the top of your phone at the TV', 'Ready'); act = () => { act = null; join(); }; }
 function join() {
   stage = 'play'; show('Connecting…');
@@ -37,15 +38,17 @@ $('start').onclick = async () => {
   awake(); $('msg').textContent = 'Checking the motion sensor…';
   await new Promise(r => setTimeout(r, 700)); motion = moved > 5;
   $('hello').hidden = true; $('play').hidden = false;
-  if (motion) { stage = 'warm'; warmed = now(); show('Turn your phone about gently', null, 'All directions, a few seconds'); } else { join(); }
+  if (motion && det.knows(store('si.order'))) game ? join() : aim(); else if (motion) { stage = 'warm'; warmed = now(); show('Turn your phone about gently', null, 'All directions, a few seconds'); } else { join(); }
 };
 $('hand').onclick = e => { const b = e.target.closest('button'); if (!b) return; left = b.dataset.h === '1'; store('si.left', left ? '1' : '0'); det.set({ left }); hands(); };
 const hands = () => document.querySelectorAll('#hand button').forEach(b => b.setAttribute('aria-pressed', (b.dataset.h === '1') === left)); hands();
 /* ---- what the PC says ---- */
-function show(text, btn, sub = '') { $('hint').textContent = text; $('sub').textContent = sub; $('act').hidden = !btn; $('act').textContent = btn || ''; $('rep').hidden = true; }
+function show(text, btn, sub = '', rows, small) {
+  $('rows').replaceChildren(...(rows || []).map(([t, items]) => { const r = document.createElement('div'), s = document.createElement('span'), d = document.createElement('div'); s.textContent = t; d.append(...items.map(([k, x, on]) => { const b = document.createElement('button'); b.textContent = x; b.setAttribute('aria-pressed', !!on); b.onclick = () => link.sure({ k: 'tap', c: k }); return b; })); r.append(s, d); return r; }));
+  $('rows').hidden = !rows; $('mid').hidden = !!rows && !text; $('small').hidden = !small; $('small').textContent = small || ''; $('small').onclick = () => link.sure({ k: 'tap', c: 'pause' }); $('hint').textContent = text; $('sub').textContent = sub; $('act').hidden = !btn; $('act').textContent = btn || ''; $('rep').hidden = true; }
 function heard(m) {
   if (m.k === 'seat') { const c = COLORS[(m.n - 1) % 4]; document.documentElement.style.setProperty('--c', c[0]); document.documentElement.style.setProperty('--d', c[1]); $('pn').textContent = 'Player ' + m.n; if (m.on) det.set({ on: m.on }); }
-  if (m.k === 'hint') { show(m.text, m.btn, m.sub || (motion ? '' : 'No motion sensor. Swipe to swing')); act = m.btn ? () => { link.sure({ k: 'tap', q }); show('Got it'); act = null; } : null; }
+  if (m.k === 'hint') { show(m.text, m.btn, m.sub || (motion ? '' : 'No motion sensor. Swipe to swing'), m.rows, m.small); act = m.btn ? () => { link.sure({ k: 'tap', q }); if (game) return; show('Got it'); act = null; } : null; }
   if (m.k === 'feel') m.kind === 'miss' ? snd.miss() : snd.hit(m.kind === 'perfect');
   if (m.k === 'probe') { let n = m.n; const go = () => { link.sure({ k: 'probe' }); if (--n > 0) setTimeout(go, m.gap); }; go(); }
   if (m.k === 'report') { show('Test finished', 'Copy results'); $('rep').hidden = false; $('rep').value = m.text; act = async () => { let ok = true; try { await navigator.clipboard.writeText(m.text); } catch { $('rep').focus(); $('rep').select(); try { ok = document.execCommand('copy'); } catch { ok = false; } } $('act').textContent = ok ? 'Copied' : 'Press and hold the text to copy'; }; }

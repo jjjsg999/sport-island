@@ -23,10 +23,18 @@ h1{margin:0;font-weight:900;font-size:44px;line-height:1.05;color:#fff;-webkit-t
 #hand button{flex:1;min-height:46px;border-radius:15px;background:none;font-weight:800}
 #hand button[aria-pressed=true]{background:var(--ink);color:#fff}
 /* The hand grips the lower half, so the button sits at the top, out of the palm's way. */
-#play{grid-template-rows:auto auto minmax(0,1fr);text-align:center}
+#play{grid-template-rows:auto auto auto minmax(0,1fr);text-align:center}
 #who{display:flex;justify-content:space-between;align-items:center;font-weight:900;font-size:22px;color:#fff;text-shadow:0 2px 0 var(--d)}
 #who span:last-child{font-size:14px;font-weight:800;text-shadow:none;background:#0003;border-radius:12px;padding:4px 10px}
-#mid{display:grid;align-content:center;gap:12px;padding:12px;grid-row:3;border-radius:28px;background:#ffffff26}
+#mid{display:grid;align-content:center;gap:12px;padding:12px;grid-row:4;border-radius:28px;background:#ffffff26}
+#mid[hidden],#rows[hidden],#small[hidden]{display:none}
+#rows{grid-row:3;display:grid;gap:10px;text-align:left}
+#rows span{color:#fff;font-weight:800;font-size:15px}#rows span:empty{display:none}
+#play{overflow-y:auto}#rows{touch-action:pan-y}
+#rows div div{display:flex;flex-wrap:wrap;gap:5px;background:#0000002b;border-radius:20px;padding:5px}
+#rows button{flex:1 1 auto;min-height:46px;border-radius:16px;background:none;color:#fff;font-weight:800;padding:0 10px}
+#rows button[aria-pressed=true]{background:#fff;color:var(--ink)}
+#small{background:#0003;color:#fff;font-weight:800;font-size:15px;border-radius:14px;min-height:36px;padding:0 14px;margin-left:auto;margin-right:8px}
 #hint{font-weight:900;font-size:30px;line-height:1.15;color:#fff;text-shadow:0 2px 0 var(--d);padding:0 14px;white-space:pre-line}
 #sub{color:#fff;font-weight:800;min-height:1.4em}
 #hello [role=status]{font-weight:800;text-align:center;color:#fff;min-height:1.4em}
@@ -42,8 +50,9 @@ h1{margin:0;font-weight:900;font-size:44px;line-height:1.05;color:#fff;-webkit-t
   <div role="status" id="msg"></div>
 </section>
 <section id="play" hidden>
-  <div id="who"><span id="pn">Player</span><span id="lk">Connecting</span></div>
+  <div id="who"><span id="pn">Player</span><button id="small" hidden></button><span id="lk">Connecting</span></div>
   <button class="big" id="act" hidden></button>
+  <div id="rows" hidden></div>
   <div id="mid"><div id="hint">Connecting…</div><div id="sub"></div><textarea id="rep" readonly hidden></textarea></div>
 </section>
 <script src="../net.js"></script><script src="detect.js"></script><script src="link.js"></script><script src="phone.js"></script>

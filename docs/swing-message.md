@@ -25,11 +25,11 @@ Messages that matter carry `i`, a number that counts up, and `s`, the time they 
 | `{k:"swing", t, power, side, dir, source}` | The moment a swing clearly starts. Sent once per swing, straight away |
 | `{k:"peak", t, power, side, top, before}` | Follows each swing, once it is past top speed. Refines, never triggers. `top` and `before` are the swing's and the take-back's speeds in degrees a second |
 | `{k:"turn", q:[x,y,z,w]}` | Phone's orientation, up to 60 times a second directly or 18 through the room, for the live racket |
-| `{k:"tap", q}` | The phone's button was pressed |
+| `{k:"tap", q, c}` | A button was pressed. `c` names it when there are several |
 | `{k:"rtc", d}` | Setting up the direct link |
 
 - `t`: ms on the **PC's** clock (`performance.now()` of the PC page), worked out from the clock checks. This is when the swing happened, not when the message arrived.
-- `power`: 0 to 1. A normal swing is about 0.6.
+- `power`: 0 to 1. A normal swing is about 0.7.
 - `side`: `"forehand"`, `"backhand"` or `"overhead"`, for a right-handed player unless the phone is set to left-handed.
 - `dir`: -1 (to the player's left) to 1 (to the right). 0 if unsure. Only the harder mode uses it.
 - `source`: `"motion"`, `"swipe"` or `"key"`.
@@ -42,7 +42,7 @@ The PC decides what a swing means. While a player is serving, the first swing to
 |---|---|
 | `{k:"seat", n, on}` | You are player `n`, 1 to 4. `on` is how fast a swing must be, in degrees a second |
 | `{k:"pong", p, t}` | Answer to a ping: the phone's `p` back, and the PC's time `t` |
-| `{k:"hint", text, btn, sub}` | Short line to show, such as "Your serve", with a button if `btn` is given |
+| `{k:"hint", text, btn, sub, rows, small}` | Short line to show, such as "Your serve", with a button if `btn` is given, rows of choices `[[title, [[id, label, on], ...]], ...]`, and a small corner button |
 | `{k:"probe", n, gap}`, `{k:"report", text}` | Used by the swing test only |
 | `{k:"feel", kind}` | `"hit"`, `"perfect"` or `"miss"`. The phone plays the sound |
 | `{k:"rtc", d}` | Setting up the direct link |

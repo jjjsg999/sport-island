@@ -36,7 +36,7 @@ function path(left, p) { // where the ball is, that many ms before it should be 
   else { const u = 1 - left / DROP; p.set(0, .1 + (AT.y - .1) * (1.75 * u - .75 * u * u), lerp(-3.4, AT.z, u)); }
   return p;
 }
-const tmp = new T.Quaternion(), UP = new T.Vector3(0, 1, 0);
+const head = new T.Vector3(), tmp = new T.Quaternion(), UP = new T.Vector3(0, 1, 0);
 root.STAGE = {
   players(n) { count = n; while (lanes.length < n) lanes.push(lane()); lanes.forEach((l, i) => { l.g.visible = i < n; l.g.position.x = (i - (n - 1) / 2) * (n > 2 ? 1.75 : 2.6); }); },
   turn(i, q) { const l = lanes[i]; if (l) l.to.copy(tmp.setFromAxisAngle(UP, -l.yaw)).multiply(TURN).multiply(tmp.set(q[0], q[1], q[2], q[3])); },
@@ -56,6 +56,8 @@ function draw() {
     const next = l.beats.find(b => t < b + 260 && !(l.hit && l.hit.beat === b)), gone = l.hit && t - l.hit.t < 800 ? l.hit : null; l.ball.visible = false; l.ring.visible = false;
     if (gone) { const u = (t - gone.t) / 800; l.ball.visible = true; l.ball.position.set(lerp(gone.from.x, gone.x, u), gone.from.y + 4 * (1 + gone.power) * u * (1 - u) - u * .9, lerp(gone.from.z, -17, u)); }
     else if (next != null && next - t < FLY) { const left = next - t; l.ball.visible = true; if (left >= 0) path(left, l.ball.position); else l.ball.position.set(0, AT.y - .3 * (-left / 260), AT.z + 3 * (-left / 260)); if (left < 700 && left > -80) { l.ring.visible = true; l.ring.scale.setScalar(1 + max(0, left) / 210); l.ring.material.opacity = min(1, (700 - left) / 200); } }
+    // The strings meet the ball: as it arrives, the hand moves to wherever puts the middle of the strings on it.
+    head.set(0, .66, 0).applyQuaternion(l.r.quaternion); const near = next != null && next - t < 500 || gone && t - gone.t < 350 ? 1 : 0; l.near = lerp(l.near || 0, near, .18); l.r.position.set(lerp(0, AT.x - head.x, l.near), lerp(.95, AT.y - head.y, l.near), lerp(.7, AT.z - head.z, l.near));
     const u = (t - l.popT) / 320; l.pop.visible = u < 1; if (u < 1) { l.pop.scale.setScalar(.15 + .75 * (1 - (1 - u) ** 3)); l.pop.material.opacity = 1 - u; }
   });
   rd.render(sc, cam);

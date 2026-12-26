@@ -84,7 +84,7 @@ async function sides() {
   for (const kind of ['forehand', 'backhand']) {
     say(`${SIDES} ${kind}s`, kind === 'forehand' ? 'Swing across from your racket side.' : 'Start across your body and swing out.'); await ready(`${SIDES} ${kind}s`, 'Go'); play.forEach(f => { f.k = []; f.early = 0; put(f, '0'); hint(f, `${SIDES} ${kind}s`, 'Done'); f.done = false; });
     onSwing = (f, m, i) => { if (f.k.length >= SIDES) return; if (m.side === kind) f.early++; STAGE.hit(i, 0, m.power); link.quick(f, { k: 'feel', kind: 'hit' }); }; onPeak = (f, m) => { if (f.k.length < SIDES) { f.k.push(m.side); put(f, `${f.k.length}: ${m.side}`); } }; onTap = f => f.done = true;
-    await until(() => play.every(f => f.k.length >= SIDES || f.done || !f.here)); onSwing = onPeak = onTap = null; play.forEach(f => f.res.sides[kind] = { right: f.k.filter(k => k === kind).length, early: f.early, n: f.k.length }); await pause(500);
+    await until(() => play.every(f => f.k.length >= SIDES || f.done || !f.here)); onSwing = onPeak = onTap = null; play.forEach(f => f.res.sides[kind] = { saw: f.k.map(k => k[0].toUpperCase()).join(''), right: f.k.filter(k => k === kind).length, early: f.early, n: f.k.length }); await pause(500);
   }
   each(4, f => `Forehand ${f.res.sides.forehand.right} of ${SIDES}, backhand ${f.res.sides.backhand.right} of ${SIDES}`, okSides);
 }
@@ -112,7 +112,7 @@ function report() {
     if (r.count != null) out.push(`2 Count: ${r.count}/${SWINGS}, by mistake ${r.still ?? 'not tested'}  ${verdict(okCount(f))}`, `  Top speeds: ${r.tops.join(' ')}`, `  Take-back speeds: ${r.backs.join(' ')}`);
     if (r.late) out.push(`3 Timing: ${r.late.filter(v => Math.abs(v) <= 150).length}/${BEATS} within 150 ms  ${verdict(okTime(f))}`, `  Each: ${r.late.map(r0).join(' ')}`);
     if (d) out.push(`4 Delay: direct ${d.direct.n ? `${n0(d.direct.mid)} ms, worst ${n0(d.direct.top)}` : 'NOT CONNECTED'} (${d.direct.n}/60), Cloudflare ${n0(d.relay.mid)} ms, worst ${n0(d.relay.top)} (${d.relay.n}/60)  ${verdict(okDelay(f))}`);
-    if (s && s.backhand) out.push(`5 Sides: forehand ${s.forehand.right}/${SIDES} (at start ${s.forehand.early}), backhand ${s.backhand.right}/${SIDES} (at start ${s.backhand.early})  ${verdict(okSides(f))}`);
+    if (s && s.backhand) out.push(`5 Sides: forehand ${s.forehand.right}/${SIDES} (at start ${s.forehand.early}), backhand ${s.backhand.right}/${SIDES} (at start ${s.backhand.early})  ${verdict(okSides(f))}`, `  Seen as: ${s.forehand.saw} then ${s.backhand.saw}`);
     if (r.drift != null) out.push(`6 Drift: ${r.drift} degrees in ${TURNS} s  ${verdict(okDrift(f))}`); return out.join('\n'); };
   return [`RUN ${runs.length + 1}, ${play.length} phone${play.length > 1 ? 's' : ''}`, ...play.map(line)].join('\n');
 }
