@@ -45,7 +45,7 @@ root.person = function (o) {
       const hit = [...P[s.kind + 'h']]; fixed = true;
       if (S.seen !== s) { // work out once where the strings will be, and slide the player so that they meet the ball exactly there
         S.seen = s; S.from = [...S.pose]; S.hit = hit; S.dx = S.dz = 0;
-        if (!s.whiff && m.shot && m.shot.to === a) { const b = m.at(s.th), y = 1.33 * k0; if (s.kind !== 'S') hit[2] = asin(clamp((b.y - y) / (1.05 * k0), -.8, .8)); c.bob.rotation.z = 0; g.position.set(0, 0, 0); for (let k = 0; k < 7; k++) { put(hit, a); g.updateMatrixWorld(true); c.sweet.getWorldPosition(v3); if (s.kind !== 'S' || v3.y < b.y + .03) break; hit[2] -= .13; } // a tall player reaches less high to serve, a small one jumps
+        if (!s.whiff && m.shot && m.shot.to === a) { const b = m.at(s.th), y = 1.33 * k0; if (s.kind !== 'S') hit[2] = asin(clamp((b.y - y) / (1.05 * k0), -.8, .8)); c.bob.rotation.z = 0; g.position.set(0, 0, 0); for (let k = 0; k < 10; k++) { put(hit, a); g.updateMatrixWorld(true); c.sweet.getWorldPosition(v3); if (s.kind !== 'S' || v3.y < b.y + .03) break; hit[2] -= .13; } // a tall player reaches less high to serve, a small one jumps
           S.hit = hit; S.dx = b.x - v3.x; S.dz = b.z - v3.z; S.dy = clamp(b.y - v3.y, -.1, .9); } else { S.dx = null; S.dy = 0; } }
       const n = s.th - s.t0, u = T0 < s.th ? clamp((T0 - s.t0) / max(.03, n), 0, 1) : 1, back = P[s.kind + 'b'];
       if (T0 < s.th) { const k = n > .14 ? .4 : 0; S.pose = u < k ? mix(S.from, back, ease(u / k)) : mix(k ? back : mix(S.from, back, .6), S.hit, ((u - k) / (1 - k)) ** 1.6); } else S.pose = mix(S.hit, P[s.kind + 'f'], out(clamp((T0 - s.th) / .22, 0, 1)));

@@ -26,3 +26,10 @@ exports.stroke = (at, kind, s = 1) => kind === 'overhead'
   ? [{ at: at - 620, ms: 420, turn: [220 * s, 0, 0] }, { at: at - 60, ms: 260, turn: [-1000 * s, 0, 90 * s] }, { at: at + 420, ms: 600, turn: [180, 0, 0] }]
   : (k => [{ at: at - 640, ms: 460, turn: yaw(-230 * s * k) }, { at: at - 60, ms: 280, turn: yaw(820 * s * k) }, { at: at + 400, ms: 700, turn: yaw(-300 * s * k) }])(kind === 'forehand' ? 1 : -1);
 exports.axis = axis; exports.mul = mul;
+// The same arm, moved a reading at a time, so that it can answer what happens in a match.
+exports.arm = function ({ order = 'xyz', start = axis(1, 0, 0, 35), noise = 40, seed = 5 } = {}) {
+  let q = start, r = seed, last = null; const rnd = () => (r = (r * 16807) % 2147483647) / 2147483647 - .5, A = { parts: [], add: (...p) => A.parts.push(...p.flat()) };
+  A.read = t => { const dt = last == null ? .0167 : (t - last) / 1000; last = t; A.parts = A.parts.filter(p => t < p.at + p.ms + 60); const w = [0, 0, 0]; for (const p of A.parts) { const h = hump((t - p.at) / p.ms); for (let i = 0; i < 3; i++) w[i] += p.turn[i] * h; } if (!A.parts.length) { const c = mul(start, [-q[0], -q[1], -q[2], q[3]]), g = c[3] < 0 ? -1 : 1, n = Math.hypot(c[0], c[1], c[2]), sp = Math.min(110, Math.acos(Math.min(1, Math.abs(c[3]))) * 2 / D * 3); if (n > .01) for (let i = 0; i < 3; i++) w[i] += c[i] * g / n * sp; } // between shots the hand drifts back to where it started
+    for (let i = 0; i < 3; i++) w[i] += rnd() * noise; q = mul(axis(...w, Math.hypot(...w) * dt), q); const d = rot([-q[0], -q[1], -q[2], q[3]], w); return [order === 'zxy' ? { alpha: d[2], beta: d[0], gamma: d[1] } : { alpha: d[0], beta: d[1], gamma: d[2] }, euler(q)]; };
+  return A;
+};

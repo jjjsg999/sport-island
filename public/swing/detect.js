@@ -45,9 +45,9 @@ root.swingDetector = function (o = {}) {
       if (acc) { acc.alpha += r.alpha; acc.beta += r.beta; acc.gamma += r.gamma; acc.n++; }
       const dt = lastT ? min(.05, max(.001, (t - lastT) / 1000)) : .016; if (lastT) rate = rate ? rate * .98 + .02 / dt : 1 / dt; lastT = t;
       const w = WAYS[way][1](r).map(a => a * WAYS[way][2]), u = up || [0, 1, 0], yaw = w[0] * u[0] + w[1] * u[1] + w[2] * u[2];
-      const head = hypot(w[0], w[2]), v = max(head, abs(yaw)); // rolling the wrist does not move the racket, so it is left out
+      const head = hypot(w[0], w[2]), v = max(S.roll ? hypot(...w) : head, abs(yaw)); // rolling the wrist does not move the racket, so it is left out, except for a toss
       // Coming back from a swing is also fast, so the bar is raised for a moment after each one.
-      const bar = last ? max(S.on, .6 * last.peak * exp(-max(0, t - last.end) / 500)) : S.on;
+      const bar = last ? max(S.on, .6 * last.peak * exp(-max(0, t - last.end) / 260)) : S.on;
       let out = null;
       if (!burst) { if (v > 120) burst = { t, turn: 0, yaw: 0, round: 0, all: 0, peak: 0, at: t, fired: false }; }
       if (burst) {
@@ -56,6 +56,8 @@ root.swingDetector = function (o = {}) {
         b.turn += v * dt; b.yaw += yaw * dt; b.round += yaw * v * dt; b.all += v * v * dt; if (v > b.peak) { b.peak = v; b.at = t; }
         if (!b.fired && v > bar && prev > bar * .6 && b.turn > 4 && (b.snap > S.snap || v > bar * 2.2)) { b.fired = true; b.start = t; count++; out = { k: 'swing', t, side: side(b), power: power(v + max(0, v - prev) / dt * .05) }; }
         else if (b.fired && !b.told && (v < b.peak * .6 || t - b.start > 400)) { b.told = true; last = { peak: b.peak, end: t }; out = { k: 'peak', t: b.at, side: side(b), power: power(b.peak), top: Math.round(b.peak), before: Math.round(before) }; before = 0; }
+        // Slowing right down ends a movement, even if the hand never stops. So a real swing can follow a false one, or a toss, at once.
+        if (b.told && v < max(170, b.peak * .5) && t - b.start > 100) { burst = null; quiet = 0; prev2 = prev; prev = v; return out; }
         quiet = v < (b.told ? max(140, b.peak * .35) : 120) ? quiet + dt : 0;
         if (quiet > .05 && (!b.fired || b.told && t - b.start > 300)) { if (!b.fired) before = max(b.peak, before * .5); burst = null; quiet = 0; }
       }

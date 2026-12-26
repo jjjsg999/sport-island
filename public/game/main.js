@@ -74,18 +74,19 @@ function startDemo() { demo = true; first = 0; const a = R() * CAST.length | 0, 
 async function start() {
   if (!here().length) return; const t = teams(), need = here().filter(f => !f.keys && shifts[f.id] == null); $('panel').hidden = $('logo').hidden = $('card').hidden = true; document.body.classList.add('playing');
   if (need.length) { phase = 'warm'; await warmUp(need); if (phase !== 'warm') return; }
-  demo = false; phase = 'match'; const two = t.every(s => s.some(q => q.f)); layout(two ? 2 : 1); m = null; begin(t); $('score').hidden = $('rally').hidden = false; board(); tags(); for (const f of here()) f.told = ''; advise(); first ^= 1;
+  demo = false; phase = 'match'; const two = t.every(s => s.some(q => q.f)); layout(two ? 2 : 1); m = null; begin(t); $('score').hidden = $('rally').hidden = false; $('rally').textContent = ''; board(); tags(); for (const f of here()) f.told = ''; advise(); first ^= 1;
 }
-function advise() { if (phase !== 'match') return; const small = 'Pause'; for (const { f, a } of map) if (f) { const s = m.server === a, L = f === lead() ? small : undefined; tell(f, m.state === 'serve' && s ? { text: 'Your serve.\nSwing up to toss', btn: 'Toss', small: L } : m.state === 'toss' && s ? { text: 'Swing at the top', small: L } : { text: 'Swing when the ball\nreaches you', small: L }); } }
+function advise() { if (phase !== 'match') return; const small = 'Pause'; for (const { f, a } of map) if (f) { const s = m.server === a, L = f === lead() ? small : undefined; tell(f, m.state === 'serve' && s ? { text: 'Your serve.\nSwing up to toss', btn: 'Toss', small: L, feel: TENNIS.FEEL.serve } : m.state === 'toss' && s ? { text: 'Now hit it!', sub: 'Best at the top', small: L, feel: TENNIS.FEEL.toss } : { text: 'Swing when the ball\nreaches you', small: L, feel: TENNIS.FEEL.rally }); } }
+const say = (q, text) => call(views > 1 ? q.a.team : 0, text, false, map.filter(x => x.f && x.a.team === q.a.team).length > 1 ? q.f.color : '#fff');
 const WHY = { net: ['Into the net!', 'Into the net'], out: ['Out!', 'Out'], winner: ['Winner!', 'Missed'], ace: ['Ace!', 'Ace'] };
 function event(k, d) {
-  if (k === 'hit') { const q = map[d.a.i], hot = d.q === 2; SHOW.heat(0, hot ? q.f ? q.f.color : 0x9ff3ff : 0xffffff, hot ? .2 : .1); SHOW.ring(d.p, hot ? 1.5 : .8, hot ? 0xffe26a : 0xffffff); if (!demo) { snd.hit(d.pw, hot && q.f); feel(q.f, hot ? 'perfect' : 'hit'); if (hot && q.f) { SHOW.burst(d.p, 12); SHOW.kick(views > 1 ? d.a.team : 0); stop = .05; } $('rally').textContent = 'Rally ' + m.rally; if (d.serve) advise(); } }
+  if (k === 'hit') { const q = map[d.a.i], hot = d.q === 2; SHOW.heat(0, hot ? q.f ? q.f.color : 0x9ff3ff : 0xffffff, hot ? .2 : .1); SHOW.ring(d.p, hot ? 1.5 : .8, hot ? 0xffe26a : 0xffffff); if (!demo) { snd.hit(d.pw, hot && q.f); feel(q.f, hot ? 'perfect' : 'hit'); if (hot && q.f) { SHOW.burst(d.p, 12); SHOW.kick(views > 1 ? d.a.team : 0); stop = .05; } $('rally').textContent = 'Rally ' + m.rally; if (d.serve) advise(); if (q.f && d.a.human && d.aim != null) say(q, d.q === 2 ? 'Perfect!' : d.aim < -.35 ? '← Left' : d.aim > .35 ? 'Right →' : 'Good'); } }
   if (k === 'bounce') { SHOW.ring(d.p, .7, 0xffffff, true); if (!demo) snd.bounce(); }
   if (k === 'serve') { SHOW.cool(0); if (demo || !m) return; board(); advise(); const s = m.score(); if (d.again) call(d.a.team, 'Toss again'); else if (m.pts[0] + m.pts[1]) { const [a, b] = m.pts, t = a >= 3 && b >= 3 ? a === b ? 'Deuce' : 'Advantage ' + teamName(a > b ? 0 : 1).replace('You', 'you') : `${s[0]} – ${s[1]}`; for (let v = 0; v < views; v++) call(v, v && !/[A-Z]/.test(t) ? `${s[1]} – ${s[0]}` : t, true); } }
   if (demo) { if (k === 'point') { WORLD.cheer(.4); } return; }
   if (k === 'toss') advise();
-  if (k === 'judge') { const q = map[d.a.i], v = views > 1 ? d.a.team : 0; call(v, d.miss ? d.e < 0 ? 'Too early' : 'Too late' : d.q === 2 ? 'Perfect!' : d.aim < -.35 ? '← Left' : d.aim > .35 ? 'Right →' : 'Good', false, map.filter(x => x.f && x.a.team === d.a.team).length > 1 ? q.f.color : '#fff'); }
-  if (k === 'point') { WORLD.cheer(1); snd.cheer(views > 1 || d.team === 0 ? 1 : .5); if (views === 1 && d.team) snd.aww(); setTimeout(() => { for (let v = 0; v < views; v++) call(v, WHY[d.why][v === d.team ? 0 : 1], true); }, 60); board(); }
+  if (k === 'judge' && d.miss) say(map[d.a.i], 'Too late');
+  if (k === 'point') { WORLD.cheer(1); snd.cheer(views > 1 || d.team === 0 ? 1 : .5); if (views === 1 && d.team) snd.aww(); setTimeout(() => { for (let v = 0; v < views; v++) call(v, v !== d.team && d.why === 'winner' && d.soon ? 'Too early' : WHY[d.why][v === d.team ? 0 : 1], true); }, 60); board(); }
   if (k === 'game') setTimeout(() => { if (phase === 'match') for (let v = 0; v < views; v++) call(v, `Game, ${teamName(d.team).replace('You', 'you')}`, true); }, 1500);
   if (k === 'match') setTimeout(() => { if (phase === 'match') finish(d.team); }, 2400);
 }

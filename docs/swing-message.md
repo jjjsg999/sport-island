@@ -42,7 +42,7 @@ The PC decides what a swing means. While a player is serving, the first swing to
 |---|---|
 | `{k:"seat", n, who, on}` | You are player `n`, 1 to 4, playing as `who` from `public/game/cast.js`. `on` is how fast a swing must be, in degrees a second |
 | `{k:"pong", p, t}` | Answer to a ping: the phone's `p` back, and the PC's time `t` |
-| `{k:"hint", text, btn, sub, rows, small}` | Short line to show, such as "Your serve", with a button if `btn` is given, rows of choices `[[title, [[id, label, on], ...]], ...]`, characters to pick from `cast: {me, taken}`, and a small corner button |
+| `{k:"hint", text, btn, sub, rows, small}` | Short line to show, such as "Your serve", with a button if `btn` is given, rows of choices `[[title, [[id, label, on], ...]], ...]`, characters to pick from `cast: {me, taken}`, how easily to notice a swing `feel: {on, snap}`, and a small corner button |
 | `{k:"probe", n, gap}`, `{k:"report", text}` | Used by the swing test only |
 | `{k:"feel", kind}` | `"hit"`, `"perfect"` or `"miss"`. The phone plays the sound |
 | `{k:"rtc", d}` | Setting up the direct link |
