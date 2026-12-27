@@ -2,11 +2,13 @@
 (function (root) {
 'use strict';
 const T = THREE, { sin, cos, PI, abs, min, max } = Math, clamp = (v, a, b) => max(a, min(b, v)); let seed = 11; const R = () => (seed = (seed * 16807) % 2147483647) / 2147483647, pick = a => a[R() * a.length | 0];
+// Bright spots ease towards white and never burn out, while every other colour stays as chosen. (Khronos PBR Neutral.)
+T.ShaderChunk.tonemapping_pars_fragment = T.ShaderChunk.tonemapping_pars_fragment.replace('vec3 CustomToneMapping( vec3 color ) { return color; }', 'vec3 CustomToneMapping( vec3 color ) { color *= toneMappingExposure; float p = max( color.r, max( color.g, color.b ) ); if ( p < 0.76 ) return color; float d = 0.24; float n = 1. - d * d / ( p + d - 0.76 ); color *= n / p; float g = 1. - 1. / ( 0.15 * ( p - n ) + 1. ); return mix( color, vec3( n ), g ); }');
 const scene = new T.Scene(), box = new T.BoxGeometry(1, 1, 1), sph = new T.SphereGeometry(1, 24, 16), dot = new T.IcosahedronGeometry(1, 0); scene.fog = new T.Fog(0xcdeefb, 95, 440);
 const lam = (c, o) => new T.MeshLambertMaterial({ color: c, ...o }), basic = (c, o) => new T.MeshBasicMaterial({ color: c, ...o });
 const add = (p, g, m, x = 0, y = 0, z = 0, s) => { const o = new T.Mesh(g, m); o.position.set(x, y, z); if (s) Array.isArray(s) ? o.scale.set(...s) : o.scale.setScalar(s); p.add(o); return o; };
 
-// Everything below is one court with its own colours. H: its colours, sc: what holds it.
+// Everything below is one court with its own colours. H: its colours, sc: what holds it. H.bare leaves only the harbour: the sky, the water, the boats and the city across it.
 function build(H) {
 seed = 11; const sc = new T.Group(); scene.add(sc);
 /* ---- light, sky, sea ---- */
@@ -35,7 +37,7 @@ float br=.45+.55*smoothstep(-.3,.7,sin(p.z*1.7+t*1.3+sin(p.x*.6)*1.5));c+=glow*q
 { const s = add(sc, new T.PlaneGeometry(1500, 720), seaM, 0, -1.7, -386); s.rotation.x = -PI / 2; s.renderOrder = 8; }
 
 /* ---- the court ---- */
-const { W1, W2, L, SV } = TENNIS, outer = lam(H.ground), inner = lam(H.court), white = lam(0xffffff), paint = lam(H.line), post = lam(H.post);
+const { W1, W2, L, SV } = root.TENNIS || {}, outer = lam(H.ground), inner = lam(H.court), white = lam(0xffffff), paint = lam(H.line), post = lam(H.post);
 const flat = (p, w, d, m, x, y, z) => { const o = add(p, new T.PlaneGeometry(w, d), m, x, y, z); o.rotation.x = -PI / 2; o.receiveShadow = true; return o; };
 // Underfoot: mown stripes with grain and worn baselines, fine tiles, or plain paint.
 const floor = (w, d, m, y, inside) => { const o = flat(sc, w, d, m, 0, y, 0); if (!H.turf) return o; const S = H.turf === 'grass' ? 40 : 56, c = document.createElement('canvas'); c.width = Math.round(w * S); c.height = Math.round(d * S); const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height);
@@ -44,10 +46,12 @@ const floor = (w, d, m, y, inside) => { const o = flat(sc, w, d, m, 0, y, 0); if
     const worn = (x, z, rx, rz, a) => { g.save(); g.translate((x + w / 2) * S, (z + d / 2) * S); g.scale(rx * S, rz * S); const q = g.createRadialGradient(0, 0, 0, 0, 0, 1); q.addColorStop(0, `rgba(196,158,96,${a})`); q.addColorStop(1, 'rgba(196,158,96,0)'); g.fillStyle = q; g.beginPath(); g.arc(0, 0, 1, 0, 7); g.fill(); g.restore(); }; for (const s of [-1, 1]) { worn(0, s * 12.1, 4.6, .9, .5); worn(-1.6, s * 12.5, 1.7, .7, .42); worn(1.8, s * 12.4, 1.6, .7, .4); if (inside) worn(0, s * 6.6, 2.6, .8, .2); } }
   else { const t = .5; g.strokeStyle = inside ? 'rgba(12,26,70,.13)' : 'rgba(8,56,50,.14)'; g.lineWidth = 1.6; for (let x = 0; x <= w; x += t) { g.beginPath(); g.moveTo(x * S, 0); g.lineTo(x * S, c.height); g.stroke(); } for (let z = 0; z <= d; z += t) { g.beginPath(); g.moveTo(0, z * S); g.lineTo(c.width, z * S); g.stroke(); } for (let i = 0; i < w * d * 1.4; i++) { g.fillStyle = R() < .5 ? 'rgba(255,255,255,.05)' : 'rgba(0,20,50,.045)'; g.fillRect(Math.floor(R() * w / t) * t * S, Math.floor(R() * d / t) * t * S, t * S, t * S); } }
   const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 8; m.map = t; return o; };
+if (!H.bare) {
 floor(27, 56, outer, 0, false); floor(W2 * 2, L * 2, inner, .012, true);
 const ln = (w, d, x, z) => flat(sc, w, d, paint, x, .024, z); for (const s of [-1, 1]) { ln(.09, L * 2 + .09, s * W2, 0); ln(.09, L * 2, s * W1, 0); ln(W2 * 2 + .09, .12, 0, s * L); ln(W1 * 2, .08, 0, s * SV); ln(.08, .3, 0, s * (L - .15)); } ln(.08, SV * 2, 0, 0);
 { const c = document.createElement('canvas'); c.width = c.height = 32; const g = c.getContext('2d'); g.strokeStyle = '#123'; g.lineWidth = 3; g.strokeRect(0, 0, 32, 32); const t = new T.CanvasTexture(c); t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(76, 6); t.anisotropy = 4;
   add(sc, new T.PlaneGeometry(12.4, .86), basic(0xffffff, { map: t, transparent: true, opacity: .6, side: T.DoubleSide, depthWrite: false }), 0, .45, 0); add(sc, box, white, 0, .93, 0, [12.4, .1, .05]).castShadow = true; add(sc, box, white, 0, .45, 0, [.07, .9, .03]); for (const s of [-1, 1]) add(sc, new T.CylinderGeometry(.07, .07, 1.06, 12), post, s * 6.25, .53, 0).castShadow = true; }
+}
 
 /* ---- everything that never moves is gathered here, then joined into a few big pieces so it draws fast ---- */
 const still = new T.Group(), far = new T.Group(), lit = [], farM = new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide }); // far: across the water, lit by the evening and not by our floodlights
@@ -118,7 +122,7 @@ let prismM = null, wheel = null;
 
 /* our own promenade */
 const pave = lam(H.pave), stone = lam(H.stone), leaf = H.leaf;
-{ const p = add(still, box, pave, 0, -.9, 60, [300, 1.7, 176]); p.receiveShadow = true; add(still, box, stone, 0, -.75, -28.4, [300, 2, .9]);
+if (!H.bare) { const p = add(still, box, pave, 0, -.9, 60, [300, 1.7, 176]); p.receiveShadow = true; add(still, box, stone, 0, -.75, -28.4, [300, 2, .9]);
   for (let x = -90; x <= 90; x += 3) { add(still, box, lam(0xf5f7f8), x, .75, -28.2, [.12, 1.1, .12]); } for (const y of [.7, 1.25]) add(still, box, lam(0xf5f7f8), 0, y, -28.2, [182, .08, .08]);
   // Each low wall is drawn only for the players facing it, so the near one never blocks a camera.
   for (const z of [-19.6, 19.6]) for (const [x, c] of [[-9, H.wall[0]], [0, H.wall[1]], [9, H.wall[2]]]) for (const o of [add(sc, box, lam(c), x, .5, z, [8.6, 1, .25]), add(sc, box, lam(H.trim), x, 1.05, z, [8.6, .12, .34])]) o.layers.set(z < 0 ? 1 : 2);
@@ -127,7 +131,7 @@ const pave = lam(H.pave), stone = lam(H.stone), leaf = H.leaf;
   for (const [x, z, s] of [[-17, -23.5, 1], [17.5, -23.8, 1.1], [-26, -24, 1.2], [27, -23.6, 1], [-36, -24, 1.1], [37, -24, 1.2], [-20.5, -12, 1.1], [21, -9, 1.15], [-20.5, 3, 1.2], [21, 6, 1.1], [-19, 25, 1.2], [19, 25.5, 1.2], [-27, 31, 1.4], [28, 31, 1.3], [-13, 34, 1.1], [7, 35, 1.05], [-3.5, 35.5, 1.15], [-38, 27, 1.3], [40, 27, 1.3]]) tree(x, z, s);
   for (const x of [-11, -4, 4, 11]) { add(still, box, lam(H.bench), x, .45, -25.6, [2.2, .12, .6]); for (const s of [-.9, .9]) add(still, box, stone, x + s, .2, -25.6, [.14, .4, .5]); } }
 /* behind us: Kowloon */
-{ // the red brick clock tower by the old station
+if (!H.bare) { // the red brick clock tower by the old station
   const x = 15, z = 42, brick = lam(H.brick), cream = lam(H.cream); add(still, box, cream, x, 1, z, [5, 2, 5]); add(still, box, brick, x, 6.4, z, [4, 9, 4]); for (const y of [3.4, 6.6, 9.6]) add(still, box, cream, x, y, z, [4.3, .35, 4.3]); add(still, box, cream, x, 12.6, z, [4.6, 3.6, 4.6]);
   for (const [a, b, r] of [[0, -2.33, 0], [0, 2.33, 0], [-2.33, 0, PI / 2], [2.33, 0, PI / 2]]) { const f = add(sc, new T.CylinderGeometry(1.35, 1.35, .1, 28), lam(0xffffff, { emissive: 0xfff0c8, emissiveIntensity: .15 }), x + a, 12.6, z + b); f.rotation.set(PI / 2, 0, r); lit.push(f.material); add(still, box, post, x + a * 1.03, 13, z + b * 1.03, [.14 + abs(a) * .02, .9, .1]); }
   add(still, new T.CylinderGeometry(1.5, 1.8, 2, 8), cream, x, 15.4, z); add(still, new T.SphereGeometry(1.7, 20, 10, 0, PI * 2, 0, PI / 2), lam(H.dome), x, 16.4, z); add(still, new T.CylinderGeometry(.06, .06, 3, 6), white, x, 19, z);
@@ -155,7 +159,7 @@ const boats = []; { const boat = (x, z, v, build) => { const b = new T.Group(); 
 const clouds = new T.Group(), clM = new T.MeshLambertMaterial({ color: 0xffffff, emissive: 0xffffff, emissiveIntensity: .35, fog: false }); sc.add(clouds); for (const [x, y, z, s] of [[-170, 74, -420, 1], [205, 82, -440, 1.1], [-120, 80, 420, 1.2], [80, 88, 440, 1.4], [210, 70, 400, 1]]) for (const [a, b, r] of [[0, 0, 13], [13, -2, 9], [-13, -2, 10], [5, 6, 9], [24, -4, 5], [-24, -4, 6]]) add(clouds, sph, clM, x + a * s, y + b * s * .7, z, [r * s, r * s * .62, r * s * .6]);
 
 /* ---- stands and crowd ---- */
-const crowd = []; for (const s of [-1, 1]) for (let r = 0; r < 4; r++) { add(sc, box, lam(H.stand[r % 2]), s * (11.7 + r * 1.05), .25 + r * .3, 0, [1.05, .5 + r * .6, 21]).receiveShadow = true; for (let i = 0; i < 17; i++) if (R() < .84) crowd.push({ x: s * (11.75 + r * 1.05), y: .5 + r * .6, z: -9.6 + i * 1.2 + R() * .3, p: R() * 9, c: pick(H.crowd), k: pick([0xf6cfa9, 0xd99a6c, 0x8d5a3b, 0xffdfc2]), h: pick([0x2a1a12, 0x17181f, 0x6b3f22, 0x17324d]) }); }
+const crowd = []; if (!H.bare) for (const s of [-1, 1]) for (let r = 0; r < 4; r++) { add(sc, box, lam(H.stand[r % 2]), s * (11.7 + r * 1.05), .25 + r * .3, 0, [1.05, .5 + r * .6, 21]).receiveShadow = true; for (let i = 0; i < 17; i++) if (R() < .84) crowd.push({ x: s * (11.75 + r * 1.05), y: .5 + r * .6, z: -9.6 + i * 1.2 + R() * .3, p: R() * 9, c: pick(H.crowd), k: pick([0xf6cfa9, 0xd99a6c, 0x8d5a3b, 0xffdfc2]), h: pick([0x2a1a12, 0x17181f, 0x6b3f22, 0x17324d]) }); }
 const cm = [new T.CapsuleGeometry(.25, .36, 4, 10), new T.SphereGeometry(.24, 14, 10), new T.SphereGeometry(.262, 14, 8, 0, PI * 2, 0, PI * .52)].map((g, k) => { const m = new T.InstancedMesh(g, lam(0xffffff), crowd.length); crowd.forEach((c, i) => m.setColorAt(i, C([c.c, c.k, c.h][k]))); m.frustumCulled = false; sc.add(m); return m; }), D = new T.Object3D(); let excite = 0;
 function crowdStep(t) { crowd.forEach((c, i) => { const j = max(0, sin(t * (7 + c.p % 3) + c.p)) * excite * .5 + sin(t * 1.6 + c.p) * .015; D.rotation.set(0, 0, sin(t * 3 + c.p) * .1 * excite); D.position.set(c.x, c.y + .42 + j, c.z); D.updateMatrix(); cm[0].setMatrixAt(i, D.matrix); D.position.y += .58; D.updateMatrix(); cm[1].setMatrixAt(i, D.matrix); D.position.y += .02; D.updateMatrix(); cm[2].setMatrixAt(i, D.matrix); }); for (const m of cm) m.instanceMatrix.needsUpdate = true; }
 
@@ -164,7 +168,7 @@ function look(k) { const q = H[k] || H.day, u = skyM.uniforms, v = seaM.uniforms
 return { group: sc, look, cheer(v) { excite = max(excite, v); }, step(t, dt) { seaM.uniforms.t.value = skyM.uniforms.t.value = t; excite = max(0, excite - dt * .45); for (const o of boats) { o.b.position.x += o.v * dt; if (abs(o.b.position.x) > 95) o.b.position.x = -Math.sign(o.v) * 95; o.b.rotation.z = sin(t * .8 + o.v * 5) * .015; } clouds.position.x = sin(t * .01) * 30; wheel.rotation.z = t * .04; crowdStep(t); } };
 }
 const built = {}; let at = null, time = 'day';
-root.WORLD = { sc: scene, look(k) { time = k; at.look(k); }, cheer(v) { at.cheer(v); }, step(t, dt) { at.step(t, dt); },
+root.WORLD = { sc: scene, get group() { return at && at.group; }, look(k) { time = k; at.look(k); }, cheer(v) { at.cheer(v); }, step(t, dt) { at.step(t, dt); },
   court(id) { at = built[id] ||= build(root.THEMES[id]); for (const k in built) built[k].group.visible = built[k] === at; at.look(time); } };
-WORLD.court(root.COURT);
+if (!root.BARE) WORLD.court(root.COURT);
 })(globalThis);

@@ -2,8 +2,6 @@
 (function (root) {
 'use strict';
 const T = THREE, { min, max, abs, sin, cos, tan, atan, PI, exp } = Math, clamp = (v, a, b) => max(a, min(b, v)), lerp = (a, b, t) => a + (b - a) * t, V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
-// Bright spots ease towards white and never burn out, while every other colour stays as chosen. (Khronos PBR Neutral.)
-T.ShaderChunk.tonemapping_pars_fragment = T.ShaderChunk.tonemapping_pars_fragment.replace('vec3 CustomToneMapping( vec3 color ) { return color; }', 'vec3 CustomToneMapping( vec3 color ) { color *= toneMappingExposure; float p = max( color.r, max( color.g, color.b ) ); if ( p < 0.76 ) return color; float d = 0.24; float n = 1. - d * d / ( p + d - 0.76 ); color *= n / p; float g = 1. - 1. / ( 0.15 * ( p - n ) + 1. ); return mix( color, vec3( n ), g ); }');
 const cv = document.getElementById('stage'), sc = WORLD.sc, rd = new T.WebGLRenderer({ canvas: cv, antialias: true, powerPreference: 'high-performance' }); rd.shadowMap.enabled = true; rd.shadowMap.type = T.PCFSoftShadowMap; rd.shadowMap.autoUpdate = false; rd.autoClear = false; rd.toneMapping = THREE.CustomToneMapping;
 const mesh = (g, m, layer) => { const o = new T.Mesh(g, m); o.visible = false; if (layer) o.layers.set(layer); sc.add(o); return o; }, flat = (c, o) => new T.MeshBasicMaterial({ color: c, transparent: true, depthWrite: false, toneMapped: false, ...o });
 /* Things only one team may see are put on that team's own layer: 1 or 2. */

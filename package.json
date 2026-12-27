@@ -4,10 +4,11 @@
   "scripts": {
     "dev": "wrangler dev",
     "check": "wrangler deploy --dry-run",
-    "test": "node tests/detect.test.cjs && node tests/tennis.test.cjs && node tests/lenient.test.cjs && node tests/strings.cjs",
+    "test": "node tests/detect.test.cjs && node tests/tennis.test.cjs && node tests/lenient.test.cjs && node tests/throw.test.cjs && node tests/bowl.test.cjs && node tests/strings.cjs",
     "test:room": "node tests/room.test.cjs",
     "test:swing": "node tests/swing-play.cjs && node tests/swing-join.cjs",
-    "test:game": "node tests/game-play.cjs 1 && node tests/game-keys.cjs"
+    "test:game": "node tests/game-play.cjs 1 && node tests/game-keys.cjs",
+    "test:bowl": "node tests/bowl-play.cjs"
   },
   "devDependencies": {
     "wrangler": "^4.177.0"

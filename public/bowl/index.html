@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<title>Sports Island bowling: throw test</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;800;900&display=swap">
+<style>
+:root{color-scheme:light;--call:#00808a;--best:#ec7a12;--ink:#12313f;--panel:#fdfdf8;--soft:#e2ecea;--accent:#00808a;--shade:#0b2230;--hi:#f6b826;--top:max(12px,env(safe-area-inset-top))}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overscroll-behavior:none}
+body{margin:0;background:var(--shade);color:var(--ink);font:500 17px/1.4 "M PLUS Rounded 1c",ui-rounded,"SF Pro Rounded",system-ui,sans-serif;overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulation}
+[hidden]{display:none!important}
+#stage{position:fixed;inset:0;width:100%;height:100%;display:block}
+.edge{font-weight:900;color:var(--call);line-height:1.05;letter-spacing:.005em;-webkit-text-stroke:.24em #fff;paint-order:stroke fill;stroke-linejoin:round;filter:drop-shadow(0 .05em .06em color-mix(in srgb,var(--shade) 50%,transparent))}
+/* Everything to press sits at the top, away from the palm that grips the phone. */
+#top{position:fixed;left:0;right:0;top:0;padding:var(--top) 12px 0;display:grid;gap:8px;max-width:640px;margin:auto;pointer-events:none}#top>*{pointer-events:auto}
+#score{display:grid;grid-template-columns:repeat(9,1fr) 1.5fr;background:color-mix(in srgb,var(--shade) 66%,transparent);border:2px solid #ffffffd0;border-radius:14px;overflow:hidden;color:#fff;font-weight:800;text-align:center}
+#score div{padding:2px 0 3px;border-left:1.5px solid #ffffff33;line-height:1.25}#score div:first-child{border:0}#score .on{background:#ffffff30}
+#score b{display:block;font-size:14px;min-height:18px;letter-spacing:.06em}#score i{display:block;font-style:normal;font-size:15px;min-height:19px}
+#bar{display:flex;gap:6px}#bar button{flex:1 1 auto;min-height:44px;border-radius:16px;background:color-mix(in srgb,var(--panel) 90%,transparent);font-weight:800;font-size:15px;padding:0 8px;white-space:nowrap}
+#hint{position:fixed;left:16px;right:16px;top:calc(var(--top) + 130px);text-align:center;pointer-events:none}#hint span{display:inline-block;background:color-mix(in srgb,var(--panel) 92%,transparent);border-radius:20px;padding:8px 18px;font-weight:800;font-size:18px;white-space:pre-line}
+#say{position:fixed;left:0;right:0;top:calc(var(--top) + 112px);text-align:center;pointer-events:none;font-size:min(17vw,96px)}#say.go{animation:pop 2s both}#say.best{color:var(--best)}
+#more{position:fixed;left:0;right:0;top:calc(var(--top) + 116px + min(19vw,110px));text-align:center;pointer-events:none}#more span{display:inline-block;background:color-mix(in srgb,var(--shade) 70%,transparent);color:#fff;border-radius:18px;padding:6px 16px;font-weight:800;font-size:17px}
+@keyframes pop{0%{transform:scale(.4);opacity:0}9%{transform:scale(1.12);opacity:1}15%,100%{transform:none;opacity:1}}
+.sheet{position:fixed;inset:0;overflow-y:auto;display:grid;align-content:center;padding:max(20px,env(safe-area-inset-top)) 20px max(22px,env(safe-area-inset-bottom));touch-action:pan-y}
+.sheet>div{display:grid;gap:14px;width:100%;max-width:440px;margin:auto}
+h1,h2{margin:0;text-align:center}h1{font-size:46px}h2{font-size:42px}
+.card{background:var(--panel);border-radius:22px;padding:14px 18px}.card ol{margin:0;padding-left:1.3em}.card li{margin:5px 0}.card p{margin:0}.card p+p{margin-top:8px}
+.big{background:var(--accent);color:#fff;font-weight:900;font-size:22px;min-height:62px;border-radius:31px;box-shadow:0 4px 0 color-mix(in srgb,var(--accent) 60%,#000)}.big:active{transform:translateY(4px);box-shadow:0 0 0 transparent}.big:disabled{opacity:.55}
+.plain{background:var(--panel);font-weight:800;min-height:52px;border-radius:26px}
+.seg{display:flex;background:var(--panel);border-radius:20px;padding:5px;gap:4px}.seg button{flex:1;min-height:46px;border-radius:16px;background:none;font-weight:800;font-size:16px;padding:0 4px}.seg button[aria-pressed=true]{background:var(--ink);color:#fff}
+#msg{color:#fff;font-weight:800;text-align:center;min-height:1.4em;text-shadow:0 1px 4px #0008}
+textarea{width:100%;height:26vh;border:0;border-radius:16px;padding:12px;font:12px/1.45 ui-monospace,Menlo,monospace;color:var(--ink);background:var(--panel);-webkit-user-select:text;user-select:text;touch-action:auto}
+@media(orientation:landscape){#hint{top:calc(var(--top) + 118px)}#say{font-size:min(9vw,72px)}#more{top:calc(var(--top) + 114px + min(10vw,80px))}.sheet>div{max-width:560px}}
+@media(prefers-reduced-motion:reduce){#say.go{animation:none}}
+</style>
+</head>
+<body>
+<canvas id="stage"></canvas>
+<div id="top" hidden><div id="score"></div><div id="bar"><button id="place"></button><button id="rails"></button><button id="results">Results</button></div></div>
+<div id="hint" hidden><span></span></div><div id="say" class="edge" role="status"></div><div id="more" hidden><span></span></div>
+<section class="sheet" id="hello"><div>
+  <h1 class="edge">Bowling</h1>
+  <div class="card"><ol><li>Slide your finger to line up the ball.</li><li>Hold the phone tightly. Swing your arm back, then forward, like a bowler.</li><li>The ball leaves by itself at the bottom. Listen for it.</li><li>Look at the phone and watch the pins.</li></ol></div>
+  <div class="card"><p>Clear an arm's length all round. Turn the sound up, and lock the screen upright.</p></div>
+  <div class="seg" id="hand" role="group" aria-label="Bowling hand"><button data-h="0" aria-pressed="true">Right hand</button><button data-h="1" aria-pressed="false">Left hand</button></div>
+  <button class="big" id="start" disabled>Loading…</button><div id="msg" role="status"></div>
+</div></section>
+<section class="sheet" id="end" hidden><div>
+  <h2 class="edge" id="total"></h2>
+  <div class="card"><p id="sum"></p></div>
+  <button class="big" id="copy">Copy results</button><textarea id="rep" readonly aria-label="Results"></textarea>
+  <button class="plain" id="back">Keep bowling</button>
+</div></section>
+<script>globalThis.BARE = true;</script>
+<script src="../vendor/three.min.js"></script><script src="../game/theme.js"></script><script src="../game/world.js"></script><script src="../swing/detect.js"></script><script src="pins.js"></script><script src="throw.js"></script><script src="alley.js"></script><script src="solo.js"></script>
+</body>
+</html>

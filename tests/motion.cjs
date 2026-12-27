@@ -33,3 +33,9 @@ exports.arm = function ({ order = 'xyz', start = axis(1, 0, 0, 35), noise = 40, 
     for (let i = 0; i < 3; i++) w[i] += rnd() * noise; q = mul(axis(...w, Math.hypot(...w) * dt), q); const d = rot([-q[0], -q[1], -q[2], q[3]], w); return [order === 'zxy' ? { alpha: d[2], beta: d[0], gamma: d[1] } : { alpha: d[0], beta: d[1], gamma: d[2] }, euler(q)]; };
   return A;
 };
+// A bowling throw at time 'at', the bottom of the swing. s: how hard. twist: degrees the wrist turns to the right. off: degrees the arm swings to the right of straight ahead. lower: does the arm first come down from looking at the screen?
+exports.bowl = function (at, { s = 1, twist = 0, off = 0, lower = true, pause = 0, back = 60, half = 200 } = {}) {
+  const c = Math.cos(off * D), n = -Math.sin(off * D), way = v => [v * c, v * n, 0], area = (deg, ms) => deg / (ms / 2000), out = [], down = lower ? 120 : 0;
+  out.push({ at: at - half - pause - 900, ms: 850, turn: way(-area(down + back, 850)) }, { at: at - half, ms: half * 2, turn: way(area(back + 75, half * 2) * s) }, { at: at + half + 250, ms: 700, turn: way(area(30, 700)) });
+  if (twist) out.push({ at: at - 130, ms: 260, turn: [0, 0, -area(twist, 260)] }); return out; // the arm hangs down here, so turning the wrist is a turn about the upright. To the right is clockwise, looking down the arm
+};
