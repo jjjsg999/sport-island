@@ -29,17 +29,18 @@ function lane(o) {
   return { path, p, v, w, t, gutter, bumps };
 }
 
-// A curved ball the way people mean it: it sets off to one side, and comes back to the line it was bowled along. o: { x, speed, angle, spin, rails }, where angle is how far off straight ahead the arm swung.
-// Gives back the same, with the angle the ball must leave at. The more spin, the wider it goes. Where there is no room for that much, it curves less, so that it stays on the lane.
-const ROOM = HALF - .06;
+// A curved ball: it sets off where the arm sent it, and bends to the side the wrist turned to. o: { x, speed, angle, spin, to, rails }. to: where the pins are that it is meant for, across the lane.
+// Two small kindnesses. A turned wrist always bends the ball by at least HELP of what it asked for, and enough to see, but no more than is useful: within that, it bends just enough to reach the pins. And an arm that swings out for a hook does not send the ball off the lane before it can bend.
+const ROOM = HALF - .06, HELP = .26;
 function curve(o) {
-  if (abs(o.spin || 0) < .03) return { ...o, spin: 0 }; const side = -sign(o.spin), line = clamp(o.x + Math.tan((o.angle || 0) * (1 - .6 * abs(o.spin))) * HEAD + side * .035 * abs(o.spin), -.46, .46); let spin = o.spin, a = 0; // it comes in just beside the line, on the side it swung out to
-  for (let tries = 0; tries < 12; tries++, spin *= tries > 9 ? 0 : .8) {
-    a = (line - o.x) / HEAD + side * abs(spin) * .03; let end = 0; for (let n = 0; n < 12; n++) { const way = b => { const w = lane({ ...o, angle: b, spin, rails: false }); return w.p.x + w.gutter * .3; }, e = way(a) - line; end = e; if (abs(e) < .006) break; const g = (way(a + .002) - line - e) / .002; a -= clamp(e / (g > 5 ? g : 18), -.012, .012); }
-    if (abs(end) < .03 && !lane({ ...o, angle: a, spin, rails: false }).path.some(p => abs(p[0]) > ROOM)) break;
-  }
-  return { ...o, angle: a, spin };
+  if (abs(o.spin || 0) < .03) return { ...o, spin: 0 }; const out = -sign(o.spin), want = (o.to || 0) + out * .055, way = (angle, spin) => lane({ ...o, angle, spin, rails: false }); let angle = o.angle || 0, spin = o.spin;
+  for (let n = 0; n < 12 && angle * out > 0 && way(angle, o.spin).path.some(p => p[0] * out > ROOM); n++) angle *= .85;
+  const low = Math.max(HELP, min(1, .22 / abs(o.spin))); let best = 9; for (let k = 0; k <= 11; k++) { const s = o.spin * (1 - (1 - low) * k / 11), w = way(angle, s), e = abs(w.p.x + w.gutter * .3 - want); if (e < best - .004) { best = e; spin = s; } }
+  return { ...o, angle, spin };
 }
+
+// Where to send a curved ball: the pin that stands nearest to the bowler, and of several the one nearest to the middle.
+const facing = pins => { if (!pins || !pins.length || pins.length === 10) return 0; const z = max(...pins.map(p => p.z)); return pins.filter(p => p.z > z - .05).reduce((a, p) => abs(p.x) < abs(a) ? p.x : a, 9); };
 
 // One pin's shape for the physics: two solid pieces, body and head, that meet at the neck.
 let shapes = null;
@@ -82,5 +83,5 @@ function score(balls, N = 10) {
   }
   const at = frames.findIndex(q => !q.done); return { frames, frame: at < 0 ? N : at, ball: at < 0 ? 0 : frames[at].balls.length, over: at < 0, total: frames.reduce((a, q) => q.total ?? a, 0) };
 }
-root.BOWL = { HALF, GUT, HEAD, GAP, ROW, RB, SPOTS, OUTLINE, PIN, load, lane, curve, roll, score, get ready() { return !!R3; } };
+root.BOWL = { HALF, GUT, HEAD, GAP, ROW, RB, SPOTS, OUTLINE, PIN, load, lane, curve, facing, roll, score, get ready() { return !!R3; } };
 })(globalThis);
