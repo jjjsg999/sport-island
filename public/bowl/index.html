@@ -24,6 +24,7 @@ button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulat
 #say{position:fixed;left:0;right:0;top:calc(var(--top) + 112px);text-align:center;pointer-events:none;font-size:min(17vw,96px)}#say.go{animation:pop 2s both}#say.best{color:var(--best)}
 #more{position:fixed;left:0;right:0;top:calc(var(--top) + 116px + min(19vw,110px));text-align:center;pointer-events:none}#more span{display:inline-block;background:color-mix(in srgb,var(--shade) 70%,transparent);color:#fff;border-radius:18px;padding:6px 16px;font-weight:800;font-size:17px}
 @keyframes pop{0%{transform:scale(.4);opacity:0}9%{transform:scale(1.12);opacity:1}15%,100%{transform:none;opacity:1}}
+#read{position:fixed;left:12px;right:12px;bottom:max(12px,env(safe-area-inset-bottom));max-width:520px;margin:auto;display:grid;grid-template-columns:auto 1fr;gap:14px;background:var(--panel);border-radius:24px;padding:12px 14px;align-items:center}#read svg{height:150px;display:block}#read b{font-weight:900;font-size:22px;line-height:1.15;display:block}#read p{margin:6px 0 10px;font-weight:700;white-space:pre-line}#read .ok b{color:var(--accent)}.pair{display:flex;gap:8px}.pair button{flex:1;min-height:48px;border-radius:18px;background:var(--soft);font-weight:800;font-size:16px;padding:0 6px}.pair #next{background:var(--accent);color:#fff}
 .sheet{position:fixed;inset:0;overflow-y:auto;display:grid;align-content:center;padding:max(20px,env(safe-area-inset-top)) 20px max(22px,env(safe-area-inset-bottom));touch-action:pan-y}
 .sheet>div{display:grid;gap:14px;width:100%;max-width:440px;margin:auto}
 h1,h2{margin:0;text-align:center}h1{font-size:46px}h2{font-size:42px}
@@ -42,12 +43,13 @@ textarea{width:100%;height:26vh;border:0;border-radius:16px;padding:12px;font:12
 <canvas id="stage"></canvas>
 <div id="top" hidden><div id="score"></div><div id="bar"><button id="place"></button><button id="rails"></button><button id="sounds">Sound</button><button id="results">Results</button></div></div>
 <div id="hint" hidden><span></span></div><div id="say" class="edge" role="status"></div><div id="more" hidden><span></span></div>
+<div id="read" hidden><svg viewBox="0 0 60 200" aria-hidden="true"><rect x="8" y="2" width="44" height="196" rx="3" fill="#e9c38c"/><path d="M30 6v188" stroke="#fff8" stroke-width="1.5" stroke-dasharray="4 6"/><path id="path" fill="none" stroke="#00808a" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg><div><b id="asked"></b><p id="was"></p><div class="pair"><button id="redo">Throw it again</button><button id="next">Next</button></div></div></div>
 <section class="sheet" id="hello"><div>
   <h1 class="edge">Bowling</h1>
   <div class="card"><ol><li>Slide your finger to line up the ball.</li><li>Hold the phone tightly. Swing your arm back, then forward, like a bowler.</li><li>The ball leaves by itself at the bottom. Listen for it.</li><li>Look at the phone and watch the pins.</li></ol></div>
   <div class="card"><p>Clear an arm's length all round. Turn the sound up, and lock the screen upright.</p></div>
   <div class="seg" id="hand" role="group" aria-label="Bowling hand"><button data-h="0" aria-pressed="true">Right hand</button><button data-h="1" aria-pressed="false">Left hand</button></div>
-  <button class="big" id="start" disabled>Loading…</button><button class="plain" id="listen">Compare the pin sounds</button><div id="msg" role="status"></div>
+  <button class="big" id="start" disabled>Loading…</button><button class="big" id="curves" disabled>Test curves, 10 throws</button><button class="plain" id="listen">Compare the pin sounds</button><div id="msg" role="status"></div>
 </div></section>
 <section class="sheet" id="tune" hidden><div>
   <h2 class="edge">Pin sounds</h2>

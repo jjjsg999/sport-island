@@ -10,14 +10,14 @@ const SPOTS = []; for (let r = 0; r < 4; r++) for (let i = 0; i <= r; i++) SPOTS
 const OUTLINE = [[0, 2.03], [.75, 2.83], [2.25, 3.91], [3.375, 4.51], [4.5, 4.77], [5.875, 4.56], [7.25, 3.7], [8.625, 2.47], [9.375, 1.97], [10, 1.8], [10.875, 1.87], [11.75, 2.09], [12.625, 2.41], [13.5, 2.55], [14.3, 2.1], [14.8, 1.2], [15, 0]].map(([y, d]) => [y * IN, d * IN / 2]);
 const PIN = { mass: 1.55, middle: 5.75 * IN, tall: 15 * IN }, BALL = { mass: 6 };
 // The front of the lane is oiled, so the ball slides and keeps its line. The last third is dry, so the spin bites and the ball curves.
-const grip = d => lerp(.035, .2, clamp((d - 11) / 2.4, 0, 1)), SPIN = 17, HZ = 240, KEEP = 4; // KEEP: every fourth step is kept, for 60 pictures a second
+const grip = d => lerp(.035, .22, clamp((d - 10.4) / 2.6, 0, 1)), SPIN = 24, HZ = 240, KEEP = 4; // KEEP: every fourth step is kept, for 60 pictures a second
 
 let R3 = null;
 const load = async rapier => { await rapier.init(); R3 = rapier; };
 
-// The ball's way down the lane. o: { x, speed, angle, spin, rails }. x: where it is set down. angle: radians to the right. spin: -1 curves left, 1 curves right.
+// The ball's way down the lane. o: { x, speed, angle, spin, rails }. x: where it is set down. angle: radians to the right. spin: -1 curves left, 1 curves right. A slow ball has longer to curve, so it is given less, and a full curve crosses about half the lane at any speed.
 function lane(o) {
-  const p = { x: clamp(o.x, -HALF + .06, HALF - .06), y: RB, z: -.1 }, v = { x: sin(o.angle || 0) * o.speed, z: -cos(o.angle || 0) * o.speed }, w = { x: -o.speed / RB * .35, y: 0, z: -(o.spin || 0) * SPIN }, path = [], dt = 1 / HZ, end = -(HEAD - RB - .16); let t = 0, n = 0, gutter = 0, bumps = [];
+  const p = { x: clamp(o.x, -HALF + .06, HALF - .06), y: RB, z: -.1 }, v = { x: sin(o.angle || 0) * o.speed, z: -cos(o.angle || 0) * o.speed }, w = { x: -o.speed / RB * .35, y: 0, z: -(o.spin || 0) * SPIN * min(1.7, (o.speed / 9.2) ** 2.5) }, path = [], dt = 1 / HZ, end = -(HEAD - RB - .16); let t = 0, n = 0, gutter = 0, bumps = [];
   while (p.z > (gutter ? -(HEAD + 1.9) : end) && t < 9) {
     if (n++ % KEEP === 0) path.push([p.x, p.y, p.z, w.x, w.y, w.z]);
     if (!gutter) {

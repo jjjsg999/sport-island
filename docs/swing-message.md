@@ -28,8 +28,8 @@ Messages that matter carry `i`, a number that counts up, and `s`, the time they 
 | `{k:"tap", q, c}` | A button was pressed. `c` names it when there are several. `sport.tennis`, `sport.bowl` and `sport.sword` pick a sport, `rails` turns this player's side rails on or off, and `guide` turns this player's guide on the court on or off |
 | `{k:"line", x}` | Bowling. Where the ball is lined up, in metres from the middle of the lane, while the finger slides |
 | `{k:"arm", a}` | Bowling. How far the arm has swung, in degrees: 0 while holding the ball, minus behind. The bowler on the TV copies it |
-| `{k:"go", t, speed}` | Bowling. The ball leaves the hand, straight away. `speed` is in metres a second |
-| `{k:"throw", x, speed, angle, spin, peak}` | Bowling. About a tenth of a second later, everything about that throw. `angle` is in radians to the right, `spin` from -1 (curves left) to 1 |
+| `{k:"go", t, speed, angle}` | Bowling. The ball leaves the hand, straight away. `speed` is in metres a second, `angle` in radians to the right |
+| `{k:"throw", x, speed, angle, spin, peak}` | Bowling. About a quarter of a second later, when the wrist has finished turning, everything about that throw. `speed` and `angle` are the same as before; `spin` is new. `angle` is in radians to the right, `spin` from -1 (curves left) to 1 |
 | `{k:"blade", b:[6 numbers]}` | Swords. Where the sword points, up to 60 times a second directly or 18 through the room: which way the phone's right side faces, then which way its top points, each as right, up, ahead, seen by the player. Ahead is where the phone pointed as the round began |
 | `{k:"cut", t, a, p}` | Swords. A slash, sent just after its fastest moment. `a` is the way the tip went in degrees, 0 to the right and 90 up. `p` is how hard, 0 to 1 |
 | `{k:"guard", on, line}` | Swords. The thumb is held on the screen, or let go. `line` only comes from phones without a motion sensor: how the guard lies, 0 level and 90 upright |

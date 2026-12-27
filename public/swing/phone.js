@@ -49,7 +49,7 @@ function throwing(t) {
   const dt = lastO ? Math.min(200, t - lastO) : 16, M = throwMaths.turn, up = M(q, [0, 1, 0])[2], out = M(q, [0, 0, 1])[2]; lastO = t; looking = up > -.15 && out > .08; calm = spin < 45 ? calm + dt : 0; const late = now() - sentAt; if (alley && sent === alley.n && late > 2500) sent = null; const free = !!alley && sent !== alley.n;
   if (free && calm > 160 && looking) { bowlArm.ready(q); arm(t, 0); return; } if (!free && late > 400) return; // that ball has gone
   const g = bowlArm.orient(t, q); if (free) arm(t, bowlArm.arm); if (!g) return;
-  if (g.k === 'go' && free) { sent = alley.n; sentAt = now(); snd.thud(); flash(); tip(''); link.sure({ k: 'go', t: Math.round(link.pcTime(g.t)), speed: +g.speed.toFixed(2) }); }
+  if (g.k === 'go' && free) { sent = alley.n; sentAt = now(); snd.thud(); flash(); tip(''); link.sure({ k: 'go', t: Math.round(link.pcTime(g.t)), speed: +g.speed.toFixed(2), angle: +g.angle.toFixed(4) }); }
   if (g.k === 'throw' && now() - sentAt < 400) bowl(g); if (g.k === 'soft' && free) tip('A little faster');
 }
 const bowl = g => link.sure({ k: 'throw', x: +lineX.toFixed(3), speed: +g.speed.toFixed(2), angle: +g.angle.toFixed(4), spin: +g.spin.toFixed(3), peak: g.peak });
