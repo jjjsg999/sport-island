@@ -9,7 +9,7 @@ const fresh = () => ({ points: [], cuts: [], blocks: [], free: [], extra: 0 }), 
 
 /* ---- drawing ---- */
 const rd = new T.WebGLRenderer({ canvas: $('stage'), antialias: true, powerPreference: 'high-performance' }); rd.shadowMap.enabled = true; rd.shadowMap.type = T.PCFSoftShadowMap; rd.toneMapping = T.CustomToneMapping; let pr = min(2, devicePixelRatio || 1), shake = 0; const cam = new T.PerspectiveCamera(50, 1, .1, 1100);
-function size() { const w = innerWidth, h = innerHeight, tall = h > w; rd.setPixelRatio(pr); rd.setSize(w, h, false); cam.aspect = w / h; cam.fov = tall ? 58 : 44; cam.updateProjectionMatrix(); cam.position.set(0, 1.78, tall ? 2.7 : 2.55); cam.userData.a = new T.Vector3(0, tall ? 1.16 : 1.3, -1); } addEventListener('resize', size); size();
+function size() { const w = innerWidth, h = innerHeight, tall = h > w; rd.setPixelRatio(pr); rd.setSize(w, h, false); cam.aspect = w / h; cam.fov = tall ? 58 : 50; cam.updateProjectionMatrix(); cam.position.set(0, 1.78, tall ? 2.7 : 2.55); cam.userData.a = new T.Vector3(0, tall ? 1.16 : 1.5, -1); } addEventListener('resize', size); size();
 ARENA.go(ask.get('time') || store('sw.time')); const label = () => $('look').textContent = ARENA.LOOKS[ARENA.look] + ' ›'; label(); $('look').onclick = () => { const k = Object.keys(ARENA.LOOKS); ARENA.go(k[(k.indexOf(ARENA.look) + 1) % k.length]); store('sw.time', ARENA.look); label(); };
 
 /* ---- sound ---- */
@@ -28,7 +28,7 @@ function go(n) {
   if (k === 'point') { words(a === 0 ? 'Pick something straight ahead, like a door handle.\nPoint the top of the phone at it.' : 'Stand where you started.\nPoint at the same thing again.'); $('aim').hidden = false; }
   if (k === 'cut') { words('Slash along the arrow'); arrow(a); }
   if (k === 'block') { words(`${a[1]},\nwith your thumb on the screen`); ARENA.ghost(a[0]); }
-  if (k === 'free') { words('Slash as hard and as often as you like,\nuntil the drum'); $('clock').hidden = false; $('clock').textContent = FREE; }
+  if (k === 'free') { words('Slash hard and often,\nuntil the drum'); $('clock').hidden = false; $('clock').textContent = FREE; }
 }
 $('aim').onclick = () => { if (done || !q || !step || step[0] !== 'point') return; const last = buf.filter(b => now() - b.t < 350); if (last.length > 4 && spin > 70) { words('Hold still, then tap'); return; }
   const yaw = last.length ? R.heading(last[0].q) + last.reduce((s, b) => s + wrap(R.heading(b.q) - R.heading(last[0].q)), 0) / last.length : R.heading(q), p0 = log.points[0]; log.points[step[1]] = { yaw, t: now(), n: slashed }; done = true; $('aim').hidden = true; snd.good(); if (step[1] === 0) { R.point(q); startAt = now(); say('Got it', true); } else { const off = one(wrap(yaw - (p0 ? p0.yaw : yaw))); say(abs(off) < 1 ? 'Spot on' : `${abs(off)}° off`, abs(off) < 12); } setTimeout(() => go(at + 1), step[1] ? 1500 : 900); };
@@ -48,15 +48,15 @@ addEventListener('deviceorientation', e => {
     if (step[0] === 'free' && armed && !done && f.k === 'cut') { const s = clamp((f.peak - 400) / 900, 0, 1); log.free.push(f); snd.cut(s); snd.knock(.4 + s * .6); ARENA.hit(f.angle, .6 + s * .7); shake = .3 + s * .5; } if (step[0] === 'free' && f.k === 'stroke' && f.read === 'home') log.extra++;
   }
   if (step[0] === 'free' && !armed && !done && looking && calm > 200 && t - since > 700) { armed = true; since = t; snd.drum(); }
-  if (step[0] === 'block' && !done) { const l = R.line(q), want = step[1][0], off = min(abs(l.angle - want), 180 - abs(l.angle - want)), near = l.across > .6 && off < 22; ARENA.ghost(want, near); held = near && thumb.size && R.now.v < 90 ? held + dt : 0; if (held > 240) { done = true; held = 0; log.blocks.push({ want, angle: round(l.angle), across: round(l.across * 100) / 100, ms: round(t - since), lifts }); snd.block(); shake = .5; ARENA.ghost(null); words(''); say('Blocked!', true); setTimeout(() => go(at + 1), 1100); } }
+  if (step[0] === 'block' && !done) { const l = R.line(q), want = step[1][0], off = min(abs(l.angle - want), 180 - abs(l.angle - want)), near = l.across > .6 && off < 22; { const p = R.now.p, a = want * Math.PI / 180; ARENA.ghost(want, near, p[0] * Math.cos(a) + p[1] * Math.sin(a) < 0 ? -1 : 1); } held = near && thumb.size && R.now.v < 90 ? held + dt : 0; if (held > 240) { done = true; held = 0; log.blocks.push({ want, angle: round(l.angle), across: round(l.across * 100) / 100, ms: round(t - since), lifts }); snd.block(); shake = .5; ARENA.ghost(null); words(''); say('Blocked!', true); setTimeout(() => go(at + 1), 1100); } }
 });
 addEventListener('devicemotion', e => { const r = e.rotationRate; if (!r || r.alpha == null) return; motion++; const v = hypot(r.alpha, r.beta, r.gamma); spin = spin * .6 + v * .4; topSpin = max(topSpin, v); });
 function judge() { if (!first || !step || step[0] !== 'cut') return; const want = step[1], off = wrap(first.angle - want), best = got.reduce((a, b) => b.peak > (a ? a.peak : 0) ? b : a, null); log.cuts.push({ want, off, ...first, best, others: got.length }); done = true; // play it again, slowly, once the player looks
   const from = first.t - first.took - 120, to = first.t + 230, frames = buf.filter(b => b.t >= from && b.t <= to).map(b => ({ t: b.t - from, q: b.q })); replay = { frames, hit: first.t - from, at: -1, wait: now(), len: to - from, ok: abs(off) <= 30, told: false }; }
 
 /* ---- every frame ---- */
-const qa = new T.Quaternion(), qb = new T.Quaternion(), cur = new T.Quaternion(); let last = 0, slow = 0, fps = 0, tipWas = null;
-function hold(qt, dt, trace) { const x = R.see(turn(qt, [1, 0, 0])), y = R.see(turn(qt, [0, 1, 0])), z = R.see(turn(qt, [0, 0, 1])), v = tipWas ? hypot(y[0] - tipWas[0], y[1] - tipWas[1], y[2] - tipWas[2]) / max(.004, dt) * 57 : 0; tipWas = y; ARENA.hold(x, y, z); ARENA.trace(trace ? v : 0); }
+const qa = new T.Quaternion(), qb = new T.Quaternion(), cur = new T.Quaternion(); let last = 0, slow = 0, fps = 0, tipWas = null, guard = 0;
+function hold(qt, dt, trace) { const x = R.see(turn(qt, [1, 0, 0])), y = R.see(turn(qt, [0, 1, 0])), z = R.see(turn(qt, [0, 0, 1])), v = tipWas ? hypot(y[0] - tipWas[0], y[1] - tipWas[1], y[2] - tipWas[2]) / max(.004, dt) * 57 : 0; tipWas = y; guard += ((step && step[0] === 'block' ? 1 : 0) - guard) * min(1, dt * 8); ARENA.hold(x, y, z, guard); ARENA.trace(trace ? v : 0); }
 function frame(t, dt) {
   if (replay && replay.at < 0 && (looking && calm > 60 || now() - replay.wait > 1500)) { replay.at = 0; ARENA.clear(); tipWas = null; }
   if (replay && replay.at >= 0 && replay.frames.length > 1) { // a third of the real speed

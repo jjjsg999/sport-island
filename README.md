@@ -9,6 +9,7 @@ Tennis comes first, then bowling, swordplay and golf, all set in Hong Kong.
 | `public/swing/` | The arm-swing test and phone controller |
 | `public/game/` | The game on the big screen: `tennis.js` holds the rules, `theme.js` the colours, `world.js` the harbourfront, `people.js` the players, `show.js` the drawing, `main.js` everything else |
 | `public/bowl/` | Bowling, so far a throw test on one phone: `pins.js` rolls the ball and knocks down the pins, `throw.js` reads the arm, `alley.js` draws the three places, `sound.js` makes the pins, the ball and the echo, `solo.js` runs the test |
+| `public/sword/` | Swordplay, so far a check on one phone: `cut.js` reads cuts and blocks, `arena.js` draws the drum stage in the harbour, `check.js` runs the check |
 | `public/vendor/` | Three.js for drawing and Rapier for the pins |
 | `docs/swing-message.md` | The messages that both halves agree on |
 | `docs/aiming.md` | How aiming works, version by version, and how to go back |
