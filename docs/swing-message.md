@@ -33,7 +33,8 @@ Messages that matter carry `i`, a number that counts up, and `s`, the time they 
 | `{k:"throw", x, speed, angle, spin, peak}` | Bowling. About a quarter of a second later, when the wrist has finished turning, everything about that throw. `speed` and `angle` are the same as before; `spin` is new. `angle` is in radians to the right, `spin` from -1 (curves left) to 1 |
 | `{k:"blade", b:[6 numbers]}` | Swords. Where the sword points, up to 60 times a second directly or 18 through the room: which way the phone's right side faces, then which way its top points, each as right, up, ahead, seen by the player. Ahead is where the phone pointed as the round began |
 | `{k:"cut", t, a, p}` | Swords. A slash, sent just after its fastest moment. `a` is the way the tip went in degrees, 0 to the right and 90 up. `p` is how hard, 0 to 1 |
-| `{k:"guard", on, line}` | Swords. The thumb is held on the screen, or let go. `line` only comes from phones without a motion sensor: how the guard lies, 0 level and 90 upright |
+| `{k:"attack", on}` | Swords. The attack button is held, or let go. Without it everybody guards, with the sword where it points. A sword that points to the left or right takes small steps that way; the PC works that out from `blade` |
+| `{k:"point", a}` | Swords, only from phones without a motion sensor. Which way the sword is held: 0 right, 90 up, 180 left |
 | `{k:"rtc", d}` | Setting up the direct link |
 
 - `t`: ms on the **PC's** clock (`performance.now()` of the PC page), worked out from the clock checks. This is when the swing happened, not when the message arrived.

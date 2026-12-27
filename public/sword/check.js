@@ -30,7 +30,7 @@ function go(n) {
   const [k, a] = step;
   if (k === 'point') { words(a === 0 ? 'Pick something straight ahead, like a door handle.\nPoint the top of the phone at it.' : 'Stand where you started.\nPoint at the same thing again.'); $('aim').hidden = false; }
   if (k === 'cut') { words('Slash along the arrow'); arrow(a); }
-  if (k === 'block') { words(`${a[1]},\nwith your thumb on the screen`); ARENA.ghost(a[0]); }
+  if (k === 'block') { words(`${a[1]}.\nThat is a guard`); ARENA.ghost(a[0]); }
   if (k === 'free') { words('Slash hard and often,\nuntil the drum'); $('clock').hidden = false; $('clock').textContent = FREE; }
 }
 $('aim').onclick = () => { if (done || !q || !step || step[0] !== 'point') return; const last = buf.filter(b => now() - b.t < 350); if (last.length > 4 && spin > 70) { words('Hold still, then tap'); return; }
@@ -51,7 +51,7 @@ addEventListener('deviceorientation', e => {
     if (step[0] === 'free' && armed && !done && f.k === 'cut') { const s = clamp((f.peak - 400) / 900, 0, 1); log.free.push(f); snd.cut(s); snd.knock(.4 + s * .6); ARENA.hit(f.angle, .6 + s * .7); shake = .3 + s * .5; } if (step[0] === 'free' && f.k === 'stroke' && f.read === 'home') log.extra++;
   }
   if (step[0] === 'free' && !armed && !done && looking && calm > 200 && t - since > 700) { armed = true; since = t; snd.drum(); }
-  if (step[0] === 'block' && !done) { const l = R.line(q), want = step[1][0], off = min(abs(l.angle - want), 180 - abs(l.angle - want)), near = l.across > .42 && off < 28; { const p = R.now.p, a = want * Math.PI / 180; ARENA.ghost(want, near, p[0] * Math.cos(a) + p[1] * Math.sin(a) < 0 ? -1 : 1); } held = near && thumb.size && R.now.v < 90 ? held + dt : 0; if (held > 240) { done = true; held = 0; log.blocks.push({ want, angle: round(l.angle), across: round(l.across * 100) / 100, ms: round(t - since), lifts }); snd.block(); shake = .5; ARENA.ghost(null); words(''); say('Blocked!', true); setTimeout(() => go(at + 1), 1100); } }
+  if (step[0] === 'block' && !done) { const l = R.line(q), want = step[1][0], off = min(abs(l.angle - want), 180 - abs(l.angle - want)), near = l.across > .42 && off < 28; { const p = R.now.p, a = want * Math.PI / 180; ARENA.ghost(want, near, p[0] * Math.cos(a) + p[1] * Math.sin(a) < 0 ? -1 : 1); } held = near && R.now.v < 90 ? held + dt : 0; if (held > 240) { done = true; held = 0; log.blocks.push({ want, angle: round(l.angle), across: round(l.across * 100) / 100, ms: round(t - since), lifts }); snd.block(); shake = .5; ARENA.ghost(null); words(''); say('Blocked!', true); setTimeout(() => go(at + 1), 1100); } }
 });
 addEventListener('devicemotion', e => { const r = e.rotationRate; if (!r || r.alpha == null) return; motion++; const v = hypot(r.alpha, r.beta, r.gamma); spin = spin * .6 + v * .4; topSpin = max(topSpin, v); });
 function judge() { if (!first || !step || step[0] !== 'cut') return; const want = step[1], off = wrap(first.angle - want), best = got.reduce((a, b) => b.peak > (a ? a.peak : 0) ? b : a, null); log.cuts.push({ want, off, ...first, best, others: got.length }); done = true; // play it again, slowly, once the player looks
