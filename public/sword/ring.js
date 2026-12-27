@@ -1,0 +1,32 @@
+// ring.js: draws a duel: one picture from behind the player, or two side by side when people fight each other.
+(function (root) {
+'use strict';
+const T = THREE, { min, max, abs, sin, cos, tan, atan, PI, exp, random: Q } = Math, lerp = (a, b, t) => a + (b - a) * t, V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), calm = matchMedia('(prefers-reduced-motion:reduce)').matches, rd = SHOW.rd, sc = WORLD.sc;
+const cams = [0, 1].map(() => ({ c: new T.PerspectiveCamera(40, 1, .1, 1100), eye: V(0, 2, 5), at: V(0, 1, 0), fov: 40, shake: 0, shot: '' })); let M = null, looks = [], who = [], views = 1, spin = 0; const drops = [...Array(46)].map(() => { const o = new T.Mesh(new T.SphereGeometry(1, 8, 6), new T.MeshBasicMaterial({ color: 0xe9fffb, toneMapped: false })); o.visible = false; sc.add(o); return { o, v: V(), t: 9 }; });
+const splash = (x, y, z, wet) => { for (const d of drops) { d.t = Q() * .08; d.wet = wet; const a = Q() * 7, r = 1 + Q() * 1.8; d.o.position.set(x + cos(a) * .2, y + .1, z + sin(a) * .2); d.v.set(cos(a) * r, wet ? 2.6 + Q() * 4 : .4 + Q() * 1.2, sin(a) * r); d.o.material.color.set(wet ? 0xe9fffb : 0xe9dcc4); d.r = wet ? .03 + Q() * .07 : .05 + Q() * .09; } };
+const free = () => { for (const w of who) if (w) w.free(); who = []; }, mine = k => views > 1 ? M.f[k] : M.f.find(f => f.p.was) || M.f[0];
+root.DUELSTAGE = {
+  // people: what each player looks like and their colour, in the match's order. The fighters are made afresh for every round.
+  set(m, people) { M = m; looks = people; free(); for (const d of drops) d.o.visible = false; }, clear() { free(); M = null; for (const d of drops) d.o.visible = false; }, get views() { return views; }, mine,
+  tell(k, d) {
+    if (k === 'intro') { free(); who = M.f.map(f => { const w = fighterFor(looks[f.i]); w.f = f; return w; }); views = M.f.every(f => f.p.was) ? 2 : 1; for (const c of cams) c.shot = ''; } const of = f => who.find(w => w.f === f), at = (f, g) => V().copy(of(g).chest).lerp(of(f).chest, .28).setY(1.18);
+    if (k === 'tell') of(d.f).glint(); if (k === 'hit') { const p = at(d.f, d.g); ARENA.pop(p, .8); if (ARENA.neon) ARENA.spark(p, looks[d.f.i].color, 16); jolt(.35 + d.power * .45); } if (k === 'block' || k === 'clash') { const p = V().copy(of(d.f).tip).lerp(of(d.g).tip, .5).setX(0); p.y = Math.min(1.7, Math.max(.9, p.y)); ARENA.spark(p, ARENA.neon ? looks[d.g.i].color : 0xffd98a, 22, 1.15); jolt(.3); } if (k === 'fall') this.lost = d.lost; if (k === 'intro') this.lost = null; },
+  // f: { menu, shift, paused, guide(player): should the line that stops a slash be shown }
+  draw(t, dt, f) {
+    ARENA.step(t, dt); for (const w of who) { const g = M.other(w.f), won = M.state === 'fall' && this.lost !== w.f ? M.t : 0, fall = M.state === 'fall' && this.lost === w.f ? M.t + .001 : 0, help = w.f.p.human && !g.p.human && g.ai.do === 'tell' && M.state === 'fight' && f.guide && f.guide(w.f) ? ((DUEL.mirror(g.ai.angle) + 90) % 180 + 180) % 180 : null; const was = w.landed; w.step(f.paused ? 0 : dt, t, w.f, { win: M.over && !fall && M.winner === w.f.i ? 1 : won, fall: M.over && this.lost === w.f ? M.t + 3 : fall, help, walk: M.state === 'intro' ? max(0, 1 - M.t / .9) : 0 }); if (w.landed && !was) { const [y, wet] = ARENA.below; splash(0, y, w.R.position.z, wet); f.land && f.land(wet); jolt(.5); } }
+    for (const d of drops) { d.t += dt; d.o.visible = d.t > 0 && d.t < (d.wet ? 1.2 : .6); if (d.o.visible) { d.v.y -= (d.wet ? 9 : 2) * dt; d.o.position.addScaledVector(d.v, dt); d.o.scale.setScalar(d.r * (1 - d.t / 1.25)); } }
+    const W = innerWidth, H = innerHeight, n = f.menu ? 1 : views, vw = W / n; rd.autoClear = false; rd.setScissorTest(n > 1); rd.toneMappingExposure = (root.EXPOSURE || 1) * .86; rd.shadowMap.needsUpdate = true;
+    for (let k = 0; k < n; k++) { const c = cams[k]; shoot(c, k, vw / H, dt, f, t); for (const w of who) w.face(c.c); if (f.menu && f.shift) c.c.setViewOffset(W, H, W * f.shift / 2, 0, W, H); else c.c.clearViewOffset(); c.c.updateProjectionMatrix(); if (n > 1) { rd.setViewport(k * vw, 0, vw, H); rd.setScissor(k * vw, 0, vw, H); } else rd.setViewport(0, 0, W, H); rd.clear(); rd.render(sc, c.c); }
+  }
+};
+const jolt = v => { for (const c of cams) c.shake = max(c.shake, v); };
+// The camera: over the shoulder in the fight, from the side when somebody falls, then the winner's face.
+function shoot(c, k, aspect, dt, f, t) {
+  const me = mine(k), g = M.other(me), s = me.side, h = looks[me.i].left ? -1 : 1, lost = DUELSTAGE.lost, across = v => 2 * atan(v / aspect) * 180 / PI, up = ARENA.rise * .5; let E, A, fov, shot = 'fight', q = 1 - exp(-dt * 7);
+  if (f.menu) { spin += dt; const a = .5 + sin(spin * .13) * .55; E = [sin(a) * 5.4, 2.35 + up, cos(a) * 5.4]; A = [-.2, .95, 0]; fov = max(38, across(.5)); q = 1; }
+  else if (lost) { const w = M.other(lost); if (M.t < 1.55 && !M.over) { shot = 'side'; E = [4.3, 1.75, lost.side * 2.1]; A = [0, -.15, lost.side * 3]; fov = max(42, across(.44)); } else { shot = 'face'; E = [w.side * .95, 1.5, w.z - w.side * 2.75]; A = [0, 1.02, w.z]; fov = max(34, across(.3)); } }
+  else { E = [s * h * .98, 2.12 + up, me.z + s * 2.55]; A = [-s * h * .12, .98 + up * .4, lerp(me.z, g.z, .78)]; fov = max(aspect > 1.2 ? 44 : 48, across(.4)); if (M.state === 'intro') { const u = max(0, 1 - M.t / 1.2); E[0] += s * h * u * 1.4; E[1] += u * .9; } }
+  if (c.shot !== shot) { c.shot = shot; q = 1; } c.eye.set(lerp(c.eye.x, E[0], q), lerp(c.eye.y, E[1], q), lerp(c.eye.z, E[2], q)); c.at.set(lerp(c.at.x, A[0], q), lerp(c.at.y, A[1], q), lerp(c.at.z, A[2], q)); c.fov = lerp(c.fov, fov, q); c.shake = max(0, c.shake - dt * 2.4); const j = calm ? 0 : c.shake * .05;
+  c.c.fov = c.fov; c.c.aspect = aspect; c.c.position.set(c.eye.x + (Q() - .5) * j, c.eye.y + (Q() - .5) * j, c.eye.z); c.c.lookAt(c.at); c.c.updateMatrixWorld();
+}
+})(globalThis);

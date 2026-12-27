@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<title>Sports Island swords: phone check</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;800;900&display=swap">
+<style>
+:root{color-scheme:light;--call:#c22d20;--best:#0c8577;--ink:#43201a;--panel:#fffaf0;--soft:#f3e6cf;--accent:#c22d20;--shade:#3a1210;--top:max(12px,env(safe-area-inset-top))}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overscroll-behavior:none}
+body{margin:0;background:#8cc7ea;color:var(--ink);font:500 17px/1.4 "M PLUS Rounded 1c",ui-rounded,"SF Pro Rounded",system-ui,sans-serif;overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulation}
+[hidden]{display:none!important}
+#stage{position:fixed;inset:0;width:100%;height:100%;display:block}
+.edge{font-weight:900;color:var(--call);line-height:1.05;-webkit-text-stroke:.24em #fff;paint-order:stroke fill;stroke-linejoin:round;filter:drop-shadow(0 .05em .06em color-mix(in srgb,var(--shade) 45%,transparent))}
+#top{position:fixed;left:0;right:0;top:0;padding:var(--top) 12px 0;display:grid;gap:10px;max-width:560px;margin:auto;justify-items:center;pointer-events:none}#top>*{pointer-events:auto}
+#bar{display:flex;gap:6px;width:100%;align-items:center}#bar button{min-height:44px;border-radius:16px;background:color-mix(in srgb,var(--panel) 90%,transparent);font-weight:800;font-size:15px;padding:0 14px}
+#skip{margin-left:auto}#dots{width:100%;display:flex;gap:5px;justify-content:center}#dots i{height:8px;flex:1;box-shadow:0 1px 3px #0004;border-radius:4px;background:#ffffff80}#dots i.on{background:var(--call)}#dots i.now{background:#fff}
+#do{background:color-mix(in srgb,var(--panel) 94%,transparent);border-radius:20px;padding:10px 18px;font-weight:800;font-size:19px;line-height:1.3;text-align:center;white-space:pre-line}
+#arrow{position:fixed;left:50%;top:calc(var(--top) + 150px);width:min(38vw,170px);transform:translateX(-50%);pointer-events:none;filter:drop-shadow(0 3px 4px #0005)}#arrow svg{display:block;width:100%}#arrow.in svg{animation:in .35s both}
+@keyframes in{0%{scale:.5;opacity:0}70%{scale:1.1;opacity:1}100%{scale:1}}
+#say{position:fixed;left:0;right:0;top:calc(var(--top) + 166px);text-align:center;pointer-events:none;font-size:min(13vw,70px)}#say.go{animation:pop 1.6s both}#say.good{color:var(--best)}
+@keyframes pop{0%{transform:scale(.4);opacity:0}10%{transform:scale(1.12);opacity:1}16%,100%{transform:none;opacity:1}}
+#clock{position:fixed;left:0;right:0;top:calc(var(--top) + 150px);text-align:center;font-size:min(26vw,130px);pointer-events:none}
+#aim{position:fixed;left:50%;top:50%;transform:translateX(-50%);width:min(72vw,330px)}
+.sheet{position:fixed;inset:0;overflow-y:auto;display:grid;align-content:center;padding:max(20px,env(safe-area-inset-top)) 20px max(22px,env(safe-area-inset-bottom));touch-action:pan-y}
+.sheet>div{display:grid;gap:14px;width:100%;max-width:440px;margin:auto}
+h1,h2{margin:0;text-align:center}h1{font-size:50px}h2{font-size:38px}
+.card{background:var(--panel);border-radius:22px;padding:14px 18px}.card ol{margin:0;padding-left:1.3em}.card li{margin:5px 0}.card p{margin:0}.card p+p{margin-top:6px}
+.big{background:var(--accent);color:#fff;font-weight:900;font-size:22px;min-height:66px;border-radius:33px;box-shadow:0 4px 0 color-mix(in srgb,var(--accent) 60%,#000)}.big:active{translate:0 4px;box-shadow:0 0 0 transparent}.big:disabled{opacity:.6}
+.plain{background:var(--panel);font-weight:800;min-height:52px;border-radius:26px}
+#msg{font-weight:800;text-align:center;min-height:1.4em}
+textarea{width:100%;height:20vh;border:0;border-radius:16px;padding:12px;font:12px/1.45 ui-monospace,Menlo,monospace;color:var(--ink);background:var(--panel);-webkit-user-select:text;user-select:text;touch-action:auto}
+@media(orientation:landscape){#arrow{width:22vh}.sheet>div{max-width:560px}}
+@media(prefers-reduced-motion:reduce){#say.go,#arrow.in svg{animation:none}}
+</style>
+</head>
+<body>
+<canvas id="stage"></canvas>
+<div id="top" hidden><div id="bar"><button id="place"></button><button id="look"></button><button id="skip">Skip</button></div><div id="dots" aria-hidden="true"></div><div id="do" role="status"></div></div>
+<div id="arrow" hidden><svg viewBox="-60 -60 120 120"><path id="ar" d="M-46-11H8V-34L48 0 8 34V11H-46a11 11 0 0 1 0-22Z" fill="#c22d20" stroke="#fff" stroke-width="8" stroke-linejoin="round" paint-order="stroke"/></svg></div>
+<div id="clock" class="edge" hidden></div><div id="say" class="edge" role="status"></div>
+<button class="big" id="aim" hidden>I’m pointing at it</button>
+<section class="sheet" id="hello"><div>
+  <h1 class="edge">Swords</h1>
+  <div class="card"><ol><li>Hold the phone in your fist like a sword handle, with the screen facing you. Its top end is the blade.</li><li>Follow the steps. Slash along each arrow, then look back at the phone.</li><li>It takes about 3 minutes.</li></ol></div>
+  <div class="card"><p>Clear two arms’ lengths all round, and keep people and pets away. Grip tightly.</p><p>Turn the sound up, and lock the screen upright.</p></div>
+  <button class="big" id="start" disabled>Loading…</button><div id="msg" role="status"></div>
+</div></section>
+<section class="sheet" id="end" hidden><div>
+  <h2 class="edge">All done</h2>
+  <div class="card" id="sum"></div>
+  <button class="big" id="copy">Copy results</button><textarea id="rep" readonly aria-label="Results"></textarea>
+  <button class="plain" id="again">Do it again</button>
+</div></section>
+<script>globalThis.BARE = true; addEventListener('error', e => { const m = document.getElementById('msg'), w = e.message || (e.target && e.target.src ? 'missing ' + e.target.src.split('/').pop() : ''); if (w) m.textContent = /webgl/i.test(w) ? 'This browser can’t draw 3D.' : 'Problem: ' + w; }, true);</script>
+<script src="../vendor/three.min.js"></script><script src="../game/theme.js"></script><script src="../game/world.js"></script><script src="../swing/detect.js"></script><script src="cut.js"></script><script src="places.js"></script><script src="arena.js"></script><script src="check.js"></script>
+</body>
+</html>

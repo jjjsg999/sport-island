@@ -68,11 +68,17 @@ i.dot{width:1em;height:1em;border-radius:50%;display:inline-block;flex:none}
 #chips button{background:color-mix(in srgb,var(--panel) 88%,transparent);border-radius:1em;font-weight:800;min-height:2.2em;padding:0 1em}
 .two.playing #chips,.playing #full,.playing #prefs{display:none}
 /* Picking a sport */
-#sports{position:fixed;left:3vw;bottom:9vh;right:36vw;display:grid;grid-template-columns:1fr 1fr;gap:calc(var(--u)*1.6)}
+#sports{position:fixed;left:3vw;bottom:9vh;right:34.5vw;display:grid;grid-template-columns:repeat(3,1fr);gap:calc(var(--u)*1.2)}
 #sports button{background:var(--panel);border-radius:calc(var(--u)*1.7);padding:calc(var(--u)*.8);box-shadow:var(--lift);text-align:left;display:grid;gap:calc(var(--u)*.7);transition:transform .15s}#sports button:hover{transform:translateY(-4px)}
-#sports img{display:block;width:100%;aspect-ratio:16/10;object-fit:cover;border-radius:calc(var(--u)*1.1)}#sports span{display:block;padding:0 .4em .3em;font-weight:500}#sports b{display:block;font-weight:900;font-size:1.9em;line-height:1.15;color:var(--call)}
+#sports img{display:block;width:100%;aspect-ratio:16/10;object-fit:cover;border-radius:calc(var(--u)*1.1)}#sports span{display:block;padding:0 .4em .3em;font-weight:500}#sports b{display:block;font-weight:900;font-size:1.75em;line-height:1.15;color:var(--call)}
 .picking #panel{align-content:start;bottom:auto}
 #back{position:fixed;left:3vw;bottom:9vh;background:var(--panel);box-shadow:var(--lift);border-radius:1.2em;font-weight:800;font-size:1.15em;min-height:2.5em;padding:0 1.2em}
+/* Duels: who fights, their rounds won, and who is next */
+#duel{pointer-events:none}#duelcols{position:fixed;inset:0;display:grid;grid-auto-flow:column;grid-auto-columns:1fr}#duelbar{position:fixed;left:50%;top:2.4vh;transform:translateX(-50%);display:flex;gap:calc(var(--u)*1.4)}
+.who{display:flex;align-items:center;gap:.55em;background:color-mix(in srgb,var(--shade) 80%,transparent);color:#fff;border:2.5px solid #ffffffd9;border-radius:2.2em;padding:.18em .9em .18em .2em;font-weight:900;font-size:1.35em;box-shadow:var(--lift)}.who.r{flex-direction:row-reverse;padding:.18em .2em .18em .9em}.who u{text-decoration:none;white-space:nowrap}.who .face{width:2.1em;height:2.1em;border-radius:50%;object-fit:cover}
+.pips{display:flex;gap:.28em}.pips i{width:.85em;height:.85em;border-radius:50%;border:2.5px solid #ffffffa6}.pips i.on{background:var(--hi);border-color:#fff}
+#duelnext{position:fixed;left:2vw;bottom:3vh;display:flex;gap:.6em;align-items:center}#duelnext>span{font-weight:900;background:var(--panel);border-radius:1em;padding:.25em .9em;box-shadow:var(--lift)}#duelnext .who{font-size:1.05em}#duelnext[hidden]{display:none}
+#duel .word{top:21vh;font-size:min(calc(var(--u)*7.4),13cqw)}#duel .word.top{color:var(--best)}#duel .less.up{top:calc(21vh + var(--u)*9)}
 /* Bowling: one sheet for everybody, or a strip over each lane */
 #bowl{pointer-events:none}#bowlsheet{position:fixed;font-size:1.12em;left:50%;top:2.2vh;transform:translateX(-50%);display:grid;background:color-mix(in srgb,var(--shade) 82%,transparent);color:#fff;border:2.5px solid #ffffffd9;border-radius:.85em;box-shadow:var(--lift);overflow:hidden;font-weight:800}
 .line{display:grid;align-items:stretch;text-align:center}#bowlsheet .line{grid-template-columns:2.7em 6.2em repeat(var(--n),2.75em) 3.4em;align-items:center}#bowlsheet .line+.line{border-top:1.5px solid #ffffff38}
@@ -102,6 +108,7 @@ i.dot{width:1em;height:1em;border-radius:50%;display:inline-block;flex:none}
 <div id="score" hidden><div><span class="dots"></span><u></u><em></em><b></b></div><div><span class="dots"></span><u></u><em></em><b></b></div></div>
 <div id="rally" hidden></div>
 <div id="bowl" hidden><div id="bowlcols"></div><div id="bowlsheet"></div><div id="bowlturn" hidden></div></div>
+<div id="duel" hidden><div id="duelcols"></div><div id="duelbar"></div><div id="duelnext" hidden></div></div>
 <div id="sports" hidden></div><button id="back" hidden>Change sport</button>
 <div id="warm" hidden><h2 class="out">Warm-up</h2><p></p></div>
 <div id="logo"><h1 class="out">Sports Island</h1><p id="line">Loading the harbourfront…</p></div>

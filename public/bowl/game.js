@@ -94,5 +94,5 @@ function frame(t, dt) {
   BOWLSTAGE.draw(t, dt, { menu: demo, shift: demo && innerWidth > innerHeight ? .3 : 0, guide: p => { const f = map[p.i].f; return !f || !guided(f) ? 0 : many() ? .5 : .85; } });
 }
 return { rows, press, startDemo, start, heard, away, advise, frame, keyed, many, board,
-  enter() { ALLEY.go(B.place); }, leave() { clearTimeout(timer); if (lane) lane.rumble(0); hud(false); BOWLSTAGE.clear(); ALLEY.leave(); }, stop() { clearTimeout(timer); if (lane) lane.rumble(0); }, get m() { return M; }, get map() { return map; }, get place() { return B.place; } };
+  enter() { ALLEY.go(B.place); }, leave() { clearTimeout(timer); if (lane) lane.rumble(0); hud(false); BOWLSTAGE.clear(); ALLEY.leave(); }, stop() { clearTimeout(timer); if (lane) lane.rumble(0); }, get open() { return ALLEY.open; }, get m() { return M; }, get map() { return map; }, get place() { return B.place; } };
 };
