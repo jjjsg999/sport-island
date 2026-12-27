@@ -34,7 +34,8 @@ float br=.45+.55*smoothstep(-.3,.7,sin(p.z*1.7+t*1.3+sin(p.x*.6)*1.5));c+=glow*q
 #include <tonemapping_fragment>
 #include <colorspace_fragment>
 }` });
-{ const s = add(sc, new T.PlaneGeometry(1500, 720), seaM, 0, -1.7, -386); s.rotation.x = -PI / 2; s.renderOrder = 8; }
+{ const more = H.bare ? 160 : 0, s = add(sc, new T.PlaneGeometry(1500, 720 + more), seaM, 0, -1.7, -386 + more / 2); // a place out on the water has it on every side
+  s.rotation.x = -PI / 2; s.renderOrder = 8; }
 
 /* ---- the court ---- */
 const { W1, W2, L, SV } = root.TENNIS || {}, outer = lam(H.ground), inner = lam(H.court), white = lam(0xffffff), paint = lam(H.line), post = lam(H.post);

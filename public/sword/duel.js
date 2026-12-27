@@ -4,7 +4,7 @@
 (function (root) {
 'use strict';
 const { abs, min, max, random, cos, sin, PI } = Math, D = PI / 180, clamp = (v, a, b) => max(a, min(b, v)), lerp = (a, b, t) => a + (b - a) * t;
-const EDGE = 2.75, GAP = 1.75, REACH = .085, REST = .3, STAGGER = .95, FLINCH = .34, PUSH = [.44, .36], CROSS = 38; // CROSS: how far across a slash the guard must be, in degrees
+const EDGE = 2.75, GAP = 1.75, REACH = .085, REST = .3, STAGGER = .95, FLINCH = .34, PUSH = [.35, .3], CROSS = 38; // CROSS: how far across a slash the guard must be, in degrees
 // tell: how long the computer draws back before it slashes. hold: how long it keeps a guard. open: how often it drops its guard. read: how often it sees through a guard. back: how often it answers when the other is staggered.
 // quick: how often it turns its guard to meet a slash that is already coming. wise: how often it covers up after it was hit.
 const LEVELS = [{ name: 'Easy', tell: .8, hold: [.9, 1.7], open: .42, read: .2, back: .45, quick: .12, wise: .45, power: [.15, .45] }, { name: 'Medium', tell: .56, hold: [.6, 1.2], open: .2, read: .5, back: .8, quick: .42, wise: .75, power: [.35, .7] }, { name: 'Hard', tell: .4, hold: [.35, .8], open: .08, read: .8, back: 1, quick: .68, wise: .95, power: [.5, .9] }];
@@ -22,7 +22,7 @@ root.duelMatch = function (o) {
   M.start = () => { round(); };
   // What people do. angle: the way the tip goes, seen by its own fighter: 0 right, 90 up. power: 0 to 1.
   M.cut = (i, angle, power = .5) => { const f = M.of(i); if (!f || M.state !== 'fight' || f.cut || f.cool > 0 || f.stun > 0 || f.flinch > 0 || f.guard) return false; f.cut = { angle, power: clamp(power, 0, 1), t: 0 }; f.last = angle; on('cut', { f, angle, power: f.cut.power }); { const g = other(f), a = g.ai; if (!g.p.human && a.do === 'hold' && !(g.stun > 0) && !stops(a.line, angle) && rnd() < LEVELS[g.p.level].quick) { a.line = g.line = mirror(angle) + 90; a.t = max(a.t, .3); } } return true; };
-  M.guard = (i, yes, line) => { const f = M.of(i); if (!f) return; if (line != null) f.line = line; const now = yes && !(f.stun > 0); if (now !== f.guard) { f.guard = now; on('guard', { f, on: now }); } f.want = yes; };
+  M.guard = (i, yes, line) => { const f = M.of(i); if (!f) return; if (line != null) f.line = line; if (yes && f.cut && f.cut.t < REACH) { f.cut = null; f.cool = 0; } /* a quick move into a guard can look like a slash */ const now = yes && !(f.stun > 0); if (now !== f.guard) { f.guard = now; on('guard', { f, on: now }); } f.want = yes; };
   M.blade = (i, dir) => { const f = M.of(i); if (f) f.dir = dir; };
   function land(f) {
     const g = other(f), c = f.cut; f.cut = null; f.cool = REST; if (g.safe > 0) return;
@@ -34,7 +34,8 @@ root.duelMatch = function (o) {
   function think(f, dt) {
     const a = f.ai, L = LEVELS[f.p.level], g = other(f), go = (what, t) => { a.do = what; a.t = t; }; a.t -= dt; if (f.stun > 0) { f.guard = false; go('hold', .1); aimAt(f, dt, [.5, -.35, .55]); return; }
     const slashes = [-90, -90, -135, -45, 0, 180, 90], ready = () => { let c = slashes[rnd() * slashes.length | 0]; if (g.guard && rnd() < L.read) { c = mirror(g.line); if (sin(c * D) > .3) c += 180; } a.angle = c; go('tell', L.tell * (g.stun > 0 ? .55 : 1)); on('tell', { f, angle: c }); };
-    if (a.do === 'hold') { const c = cos(a.line * D), s = sin(a.line * D); f.guard = true; f.line = a.line; aimAt(f, dt, [c * .93, s * .93, .32]); if (g.stun > .35 && !a.saw) { a.saw = true; if (rnd() < L.back) { ready(); return; } } if (!(g.stun > 0)) a.saw = false; if (a.t <= 0) rnd() < L.open ? go('open', .55 + rnd() * .5) : ready(); }
+    // On guard, the blade points up, or across the body when it lies level.
+    if (a.do === 'hold') { const c = cos(a.line * D), s = sin(a.line * D); f.guard = true; f.line = a.line; { const w = abs(s) > .5 ? s > 0 ? 1 : -1 : c > 0 ? -1 : 1; aimAt(f, dt, [c * .93 * w, s * .93 * w, .32]); } if (g.stun > .35 && !a.saw) { a.saw = true; if (rnd() < L.back) { ready(); return; } } if (!(g.stun > 0)) a.saw = false; if (a.t <= 0) rnd() < L.open ? go('open', .55 + rnd() * .5) : ready(); }
     else if (a.do === 'open') { f.guard = false; aimAt(f, dt, [.3, -.3, .9]); if (a.t <= 0) ready(); }
     else if (a.do === 'tell') { f.guard = false; const c = cos(a.angle * D), s = sin(a.angle * D); aimAt(f, dt, [-c * .85, -s * .8 + .12, abs(s) > .5 && s < 0 ? -.1 : .3], 11); if (a.t <= 0) { M.cut(f.i, a.angle, pick(L.power)); go('swing', .42); } }
     else { const c = cos(a.angle * D), s = sin(a.angle * D), u = 1 - a.t / .42; aimAt(f, dt, u < .3 ? [0, .1, 1] : [c * .85, s * .8, .4], 26); if (a.t <= 0) { a.line = [0, 90, 45, 135][rnd() * 4 | 0]; go('hold', pick(L.hold)); } }

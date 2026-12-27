@@ -25,11 +25,14 @@ Messages that matter carry `i`, a number that counts up, and `s`, the time they 
 | `{k:"swing", t, power, side, source}` | The moment a swing clearly starts. Sent once per swing, straight away |
 | `{k:"peak", t, power, side, top, before, way, dir}` | Follows each swing, once it is past top speed. Refines, never triggers. `way` is where the top of the phone pointed in the middle of the swing. `top` and `before` are the swing's and the take-back's speeds in degrees a second |
 | `{k:"turn", q:[x,y,z,w]}` | Phone's orientation, up to 60 times a second directly or 18 through the room, for the live racket |
-| `{k:"tap", q, c}` | A button was pressed. `c` names it when there are several. `sport.tennis` and `sport.bowl` pick a sport, `rails` turns this player's side rails on or off, and `guide` turns this player's guide on the court on or off |
+| `{k:"tap", q, c}` | A button was pressed. `c` names it when there are several. `sport.tennis`, `sport.bowl` and `sport.sword` pick a sport, `rails` turns this player's side rails on or off, and `guide` turns this player's guide on the court on or off |
 | `{k:"line", x}` | Bowling. Where the ball is lined up, in metres from the middle of the lane, while the finger slides |
 | `{k:"arm", a}` | Bowling. How far the arm has swung, in degrees: 0 while holding the ball, minus behind. The bowler on the TV copies it |
 | `{k:"go", t, speed}` | Bowling. The ball leaves the hand, straight away. `speed` is in metres a second |
 | `{k:"throw", x, speed, angle, spin, peak}` | Bowling. About a tenth of a second later, everything about that throw. `angle` is in radians to the right, `spin` from -1 (curves left) to 1 |
+| `{k:"blade", b:[6 numbers]}` | Swords. Where the sword points, up to 60 times a second directly or 18 through the room: which way the phone's right side faces, then which way its top points, each as right, up, ahead, seen by the player. Ahead is where the phone pointed as the round began |
+| `{k:"cut", t, a, p}` | Swords. A slash, sent just after its fastest moment. `a` is the way the tip went in degrees, 0 to the right and 90 up. `p` is how hard, 0 to 1 |
+| `{k:"guard", on, line}` | Swords. The thumb is held on the screen, or let go. `line` only comes from phones without a motion sensor: how the guard lies, 0 level and 90 upright |
 | `{k:"rtc", d}` | Setting up the direct link |
 
 - `t`: ms on the **PC's** clock (`performance.now()` of the PC page), worked out from the clock checks. This is when the swing happened, not when the message arrived.
@@ -51,8 +54,9 @@ The PC decides what a swing means. While a player is serving, the first swing to
 | `{k:"pong", p, t}` | Answer to a ping: the phone's `p` back, and the PC's time `t` |
 | `{k:"hint", text, btn, sub, rows, small}` | Short line to show, such as "Your serve", with a button if `btn` is given, rows of choices `[[title, [[id, label, on], ...]], ...]`, characters to pick from `cast: {me, taken}`, how easily to notice a swing `feel: {on, snap}`, and a small corner button. `guide`: true or false shows the switch for the guide on the court, and how it stands now |
 | the same `hint`, for bowling | `quiet`: do not listen for racket swings. `lane: {n, x, pins, tip}`: it is this player's go, with ball number `n`, lined up at `x`, and these pins standing. `rails`: shows the switch for side rails. `sports: [[id, name], ...]`: pictures to pick a sport from |
+| the same `hint`, for swords | `duel: {on, aim}`: this player is fighting. With `aim`, the phone is still being pointed at the TV before the round, and slashes don't count |
 | `{k:"probe", n, gap}`, `{k:"report", text}` | Used by the swing test only |
-| `{k:"feel", kind}` | `"hit"`, `"perfect"`, `"miss"`, or `"turn"` when it is your go. The phone plays the sound |
+| `{k:"feel", kind}` | `"hit"`, `"perfect"`, `"miss"`, `"turn"` when it is your go, `"clang"` when two swords meet, or `"hurt"` when you are hit. The phone plays the sound |
 | `{k:"rtc", d}` | Setting up the direct link |
 
 ## Adjusting for the TV
