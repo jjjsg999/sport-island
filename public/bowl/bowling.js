@@ -30,12 +30,13 @@ root.bowlMatch = function (o) {
   const pace = () => min(...P.filter(p => p.human && p.state !== 'done').map(p => score(p).frame), 99);
   M.start = () => { if (M.how === 'lanes') P.forEach(aim); else { M.turn = 0; on('turn', { p: P[0], first: true }); aim(P[0]); } };
   M.aim = (i, x) => { const p = P[i]; if (p.state === 'aim' && p.human) p.x = clamp(x, -.44, .44); }; M.arm = (i, a) => { const p = P[i]; if (p.state === 'aim' && p.human) p.arm = clamp(a, -180, 60); };
-  // The ball leaves the hand. The first message says how fast and which way; a moment later, once the wrist has finished turning, the second one says how it will curve.
-  M.go = (i, speed, angle = 0) => { const p = P[i]; if (p.state !== 'aim' || M.over) return false; release(p, { x: p.x, speed: clamp(speed, 4, 12), angle: clamp(+angle || 0, -.09, .09), spin: 0, rails: p.rails }); return true; };
-  M.throw = (i, q) => { const p = P[i], w = { x: q.x == null ? p.x : clamp(q.x, -.44, .44), speed: clamp(+q.speed || 6, 4, 12), angle: clamp(+q.angle || 0, -.09, .09), spin: clamp(+q.spin || 0, -1, 1), rails: p.rails }; if (p.state === 'aim' && !M.over) release(p, w); else if (p.state !== 'roll' || p.sure) return false; decide(p, w); return true; };
+  // The ball leaves the hand. The first message says how fast, which way and how the wrist has turned so far; a moment later, once the wrist has finished, the second one settles the curve.
+  M.go = (i, speed, angle = 0, spin = 0) => { const p = P[i]; if (p.state !== 'aim' || M.over) return false; release(p, BOWL.curve({ x: p.x, speed: clamp(speed, 4, 12), angle: clamp(+angle || 0, -.09, .09), spin: clamp(+spin || 0, -1, 1), rails: p.rails })); return true; };
+  M.throw = (i, q) => { const p = P[i], w = BOWL.curve({ x: q.x == null ? p.x : clamp(q.x, -.44, .44), speed: clamp(+q.speed || 6, 4, 12), angle: clamp(+q.angle || 0, -.09, .09), spin: clamp(+q.spin || 0, -1, 1), rails: p.rails }); if (p.state === 'aim' && !M.over) release(p, w); else if (p.state !== 'roll' || p.sure) return false; decide(p, w); return true; };
   function release(p, w) { p.state = 'roll'; p.at = 0; p.sure = false; p.o = w; p.x = w.x; p.way = BOWL.lane(w); p.count++; on('release', { p }); }
   function decide(p, w) {
-    p.sure = true; p.o = w; p.way = BOWL.lane(w); p.fast = max(p.fast, w.speed); const pins = p.standing || full(), n = p.count; if (p.way.gutter) { p.r = { path: p.way.path, spots: pins, frames: [], ball: [], hits: [], down: [], left: pins, gutter: p.way.gutter, bumps: p.way.bumps, at: 0, speed: w.speed }; p.still = 0; return; }
+    // The wrist may have turned further since the ball left: it glides over to its new path, without a jump.
+    const was = p.way && p.way.path; p.sure = true; p.o = w; p.way = BOWL.lane(w); { const now = p.way.path, k = Math.ceil(p.at * 60), off = was && was[k] && now[k] ? was[k][0] - now[k][0] : 0; if (off) for (let n = 0; n < 45 && now[k + n]; n++) now[k + n][0] += off * (1 - n / 45) ** 2; } p.fast = max(p.fast, w.speed); const pins = p.standing || full(), n = p.count; if (p.way.gutter) { p.r = { path: p.way.path, spots: pins, frames: [], ball: [], hits: [], down: [], left: pins, gutter: p.way.gutter, bumps: p.way.bumps, at: 0, speed: w.speed }; p.still = 0; return; }
     o.roller(w, pins, r => { if (p.count !== n || p.state !== 'roll') return; p.r = r; p.still = settled(r); });
   }
   function result(p) {

@@ -25,7 +25,11 @@ const yaw = (a, tilt = .15) => [a * tilt, 0, a];
 exports.stroke = (at, kind, s = 1) => kind === 'overhead'
   ? [{ at: at - 620, ms: 420, turn: [220 * s, 0, 0] }, { at: at - 60, ms: 260, turn: [-1000 * s, 0, 90 * s] }, { at: at + 420, ms: 600, turn: [180, 0, 0] }]
   : (k => [{ at: at - 640, ms: 460, turn: yaw(-230 * s * k) }, { at: at - 60, ms: 280, turn: yaw(820 * s * k) }, { at: at + 400, ms: 700, turn: yaw(-300 * s * k) }])(kind === 'forehand' ? 1 : -1);
-exports.axis = axis; exports.mul = mul;
+exports.axis = axis; exports.mul = mul; exports.euler = euler;
+// Plays recorded movements, a reading at a time. looked: where the phone rests between them. R.play(raw): raw is [{ t, q }, ...] in ms.
+exports.recorded = function (looked) { let run = null, was = looked, last = 0; const R = { looked, play(raw) { run = { raw, from: null }; }, read(t) { let q = R.looked; if (run) { run.from ??= t; const u = t - run.from - 500, l = run.raw, a = l[0].t; // half a second to swing back, before the recording begins
+    const mix = (p, n, k) => { const s = p.reduce((m, v, i) => m + v * n[i], 0) < 0 ? -1 : 1, o = p.map((v, i) => v * (1 - k) + n[i] * s * k), z = Math.hypot(...o); return o.map(v => v / z); }; if (u < 0) q = mix(R.looked, l[0].q, Math.max(0, (u + 500) / 500)); else { const i = l.findIndex(p => p.t - a > u); if (i > 0) q = mix(l[i - 1].q, l[i].q, (u - (l[i - 1].t - a)) / (l[i].t - l[i - 1].t)); else { const k = (u - (l.at(-1).t - a)) / 600; if (k < 1) q = mix(l.at(-1).q, R.looked, k); else run = null; } } }
+  const d = mul(q, [-was[0], -was[1], -was[2], was[3]]), v = 2 * Math.hypot(d[0], d[1], d[2]) / D / Math.max(.008, (t - last) / 1000); was = q; last = t; return [{ alpha: v, beta: 0, gamma: 0 }, euler(q)]; } }; return R; };
 // The same arm, moved a reading at a time, so that it can answer what happens in a match.
 exports.arm = function ({ order = 'xyz', start = axis(1, 0, 0, 35), noise = 40, seed = 5, home = 110 } = {}) { // A.face: which way the person stands, in degrees to the left
   let q = start, r = seed, last = null; const rnd = () => (r = (r * 16807) % 2147483647) / 2147483647 - .5, A = { parts: [], add: (...p) => A.parts.push(...p.flat()) };

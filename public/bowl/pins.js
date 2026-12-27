@@ -9,15 +9,15 @@ const SPOTS = []; for (let r = 0; r < 4; r++) for (let i = 0; i <= r; i++) SPOTS
 // Half a pin's outline: height and width, in inches, from the rule book.
 const OUTLINE = [[0, 2.03], [.75, 2.83], [2.25, 3.91], [3.375, 4.51], [4.5, 4.77], [5.875, 4.56], [7.25, 3.7], [8.625, 2.47], [9.375, 1.97], [10, 1.8], [10.875, 1.87], [11.75, 2.09], [12.625, 2.41], [13.5, 2.55], [14.3, 2.1], [14.8, 1.2], [15, 0]].map(([y, d]) => [y * IN, d * IN / 2]);
 const PIN = { mass: 1.55, middle: 5.75 * IN, tall: 15 * IN }, BALL = { mass: 6 };
-// The front of the lane is oiled, so the ball slides and keeps its line. The last third is dry, so the spin bites and the ball curves.
-const grip = d => lerp(.035, .22, clamp((d - 10.4) / 2.6, 0, 1)), SPIN = 24, HZ = 240, KEEP = 4; // KEEP: every fourth step is kept, for 60 pictures a second
+// The front of the lane is oiled, so the ball slides and keeps its line. The second half is dry, so the spin bites and the ball curves.
+const grip = d => lerp(.036, .25, clamp((d - 8.6) / 3.4, 0, 1)), SPIN = 38, HZ = 240, KEEP = 4; // KEEP: every fourth step is kept, for 60 pictures a second
 
 let R3 = null;
 const load = async rapier => { await rapier.init(); R3 = rapier; };
 
 // The ball's way down the lane. o: { x, speed, angle, spin, rails }. x: where it is set down. angle: radians to the right. spin: -1 curves left, 1 curves right. A slow ball has longer to curve, so it is given less, and a full curve crosses about half the lane at any speed.
 function lane(o) {
-  const p = { x: clamp(o.x, -HALF + .06, HALF - .06), y: RB, z: -.1 }, v = { x: sin(o.angle || 0) * o.speed, z: -cos(o.angle || 0) * o.speed }, w = { x: -o.speed / RB * .35, y: 0, z: -(o.spin || 0) * SPIN * min(1.7, (o.speed / 9.2) ** 2.5) }, path = [], dt = 1 / HZ, end = -(HEAD - RB - .16); let t = 0, n = 0, gutter = 0, bumps = [];
+  const p = { x: clamp(o.x, -HALF + .06, HALF - .06), y: RB, z: -.1 }, v = { x: sin(o.angle || 0) * o.speed, z: -cos(o.angle || 0) * o.speed }, w = { x: -o.speed / RB * .35, y: 0, z: -(o.spin || 0) * SPIN * min(1.7, (o.speed / 9.2) ** 2) }, path = [], dt = 1 / HZ, end = -(HEAD - RB - .16); let t = 0, n = 0, gutter = 0, bumps = [];
   while (p.z > (gutter ? -(HEAD + 1.9) : end) && t < 9) {
     if (n++ % KEEP === 0) path.push([p.x, p.y, p.z, w.x, w.y, w.z]);
     if (!gutter) {
@@ -27,6 +27,18 @@ function lane(o) {
     p.x += v.x * dt; p.z += v.z * dt; t += dt;
   }
   return { path, p, v, w, t, gutter, bumps };
+}
+
+// A curved ball the way people mean it: it sets off to one side, and comes back to the line it was bowled along. o: { x, speed, angle, spin, rails }, where angle is how far off straight ahead the arm swung.
+// Gives back the same, with the angle the ball must leave at. The more spin, the wider it goes. Where there is no room for that much, it curves less, so that it stays on the lane.
+const ROOM = HALF - .06;
+function curve(o) {
+  if (abs(o.spin || 0) < .03) return { ...o, spin: 0 }; const side = -sign(o.spin), line = clamp(o.x + Math.tan((o.angle || 0) * (1 - .6 * abs(o.spin))) * HEAD + side * .035 * abs(o.spin), -.46, .46); let spin = o.spin, a = 0; // it comes in just beside the line, on the side it swung out to
+  for (let tries = 0; tries < 12; tries++, spin *= tries > 9 ? 0 : .8) {
+    a = (line - o.x) / HEAD + side * abs(spin) * .03; let end = 0; for (let n = 0; n < 12; n++) { const way = b => { const w = lane({ ...o, angle: b, spin, rails: false }); return w.p.x + w.gutter * .3; }, e = way(a) - line; end = e; if (abs(e) < .006) break; const g = (way(a + .002) - line - e) / .002; a -= clamp(e / (g > 5 ? g : 18), -.012, .012); }
+    if (abs(end) < .03 && !lane({ ...o, angle: a, spin, rails: false }).path.some(p => abs(p[0]) > ROOM)) break;
+  }
+  return { ...o, angle: a, spin };
 }
 
 // One pin's shape for the physics: two solid pieces, body and head, that meet at the neck.
@@ -70,5 +82,5 @@ function score(balls, N = 10) {
   }
   const at = frames.findIndex(q => !q.done); return { frames, frame: at < 0 ? N : at, ball: at < 0 ? 0 : frames[at].balls.length, over: at < 0, total: frames.reduce((a, q) => q.total ?? a, 0) };
 }
-root.BOWL = { HALF, GUT, HEAD, GAP, ROW, RB, SPOTS, OUTLINE, PIN, load, lane, roll, score, get ready() { return !!R3; } };
+root.BOWL = { HALF, GUT, HEAD, GAP, ROW, RB, SPOTS, OUTLINE, PIN, load, lane, curve, roll, score, get ready() { return !!R3; } };
 })(globalThis);

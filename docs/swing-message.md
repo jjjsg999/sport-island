@@ -52,7 +52,7 @@ The PC decides what a swing means. While a player is serving, the first swing to
 |---|---|
 | `{k:"seat", n, who, on}` | You are player `n`, 1 to 4, playing as `who` from `public/game/cast.js`. `on` is how fast a swing must be, in degrees a second. `court` is the court on the TV, `lawn` or `hard`, so the phone can match its colours |
 | `{k:"pong", p, t}` | Answer to a ping: the phone's `p` back, and the PC's time `t` |
-| `{k:"hint", text, btn, sub, rows, small}` | Short line to show, such as "Your serve", with a button if `btn` is given, rows of choices `[[title, [[id, label, on], ...]], ...]`, characters to pick from `cast: {me, taken}`, how easily to notice a swing `feel: {on, snap}`, and a small corner button. `guide`: true or false shows the switch for the guide on the court, and how it stands now |
+| `{k:"hint", text, btn, sub, rows, small}` | Short line to show, such as "Your serve", with a button if `btn` is given, rows of choices `[[title, [[id, label, on, colour], ...]], ...]`, characters to pick from `cast: {me, taken}`, how easily to notice a swing `feel: {on, snap}`, and a small corner button. `guide`: true or false shows the switch for the guide on the court, and how it stands now |
 | the same `hint`, for bowling | `quiet`: do not listen for racket swings. `lane: {n, x, pins, tip}`: it is this player's go, with ball number `n`, lined up at `x`, and these pins standing. `rails`: shows the switch for side rails. `sports: [[id, name], ...]`: pictures to pick a sport from |
 | the same `hint`, for swords | `duel: {on, aim}`: this player is fighting. With `aim`, the phone is still being pointed at the TV before the round, and slashes don't count |
 | `{k:"probe", n, gap}`, `{k:"report", text}` | Used by the swing test only |

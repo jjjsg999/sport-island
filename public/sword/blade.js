@@ -3,8 +3,8 @@
 (function (root) {
 'use strict';
 const T = THREE, HALF = .047, FROM = .15, TO = 1, all = [];
-// One colour for each player, far enough apart to tell in any of the places.
-root.BLADES = ['#4fbdff', '#ff5ca8', '#3fe3a1', '#ffb52e'];
+// The colours to choose from. Two people never have the same one.
+root.BLADES = { blue: ['Blue', '#4fbdff'], green: ['Green', '#2fe06a'], yellow: ['Yellow', '#ffd01f'], red: ['Red', '#ff3a30'] };
 const flat = (() => { const s = new T.Shape(); s.moveTo(-HALF * .72, FROM); s.lineTo(HALF * .72, FROM); s.lineTo(HALF, FROM + .035); s.lineTo(HALF, TO - .115); s.quadraticCurveTo(HALF * .8, TO - .05, -HALF, TO); s.lineTo(-HALF, FROM + .035); s.closePath(); const g = new T.ExtrudeGeometry(s, { depth: .008, bevelEnabled: true, bevelSize: .004, bevelThickness: .011, bevelSegments: 2, curveSegments: 10 }); g.translate(0, 0, -.004); return g; })();
 const NOISE = 'float h(vec2 q){ return fract(sin(dot(q, vec2(127.1, 311.7))) * 43758.5); } float n(vec2 q){ vec2 i = floor(q), f = fract(q); f = f * f * (3. - 2. * f); return mix(mix(h(i), h(i + vec2(1, 0)), f.x), mix(h(i + vec2(0, 1)), h(i + vec2(1, 1)), f.x), f.y); }';
 // The windows on the handle: two columns on each of its eight sides, most of them lit.
