@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<title>Sports Island golf: swing test</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;800;900&display=swap">
+<style>
+:root{color-scheme:light;--call:#1f7a3a;--best:#ec7a12;--ink:#14361f;--panel:#fdfdf8;--soft:#e4efdd;--accent:#1f7a3a;--shade:#0f2b17;--hi:#f6b826;--top:max(12px,env(safe-area-inset-top))}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overscroll-behavior:none}
+body{margin:0;background:var(--shade);color:var(--ink);font:500 17px/1.4 "M PLUS Rounded 1c",ui-rounded,"SF Pro Rounded",system-ui,sans-serif;overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulation}
+[hidden]{display:none!important}
+#stage{position:fixed;inset:0;width:100%;height:100%;display:block}
+.edge{font-weight:900;color:var(--call);line-height:1.05;letter-spacing:.005em;-webkit-text-stroke:.24em #fff;paint-order:stroke fill;stroke-linejoin:round;filter:drop-shadow(0 .05em .06em color-mix(in srgb,var(--shade) 50%,transparent))}
+/* Everything to press while playing sits at the top: the hands grip the other end. */
+#top{position:fixed;left:0;right:0;top:0;padding:var(--top) 12px 0;display:grid;gap:8px;max-width:640px;margin:auto;pointer-events:none}#top>*{pointer-events:auto}
+.bar{display:flex;gap:6px}.bar button{flex:1 1 auto;min-height:44px;border-radius:16px;background:color-mix(in srgb,var(--panel) 90%,transparent);font-weight:800;font-size:15px;padding:0 8px;white-space:nowrap}.bar button[aria-pressed=true]{background:var(--ink);color:#fff}
+#hint{position:fixed;left:14px;right:14px;top:calc(var(--top) + 8px);text-align:center;pointer-events:none}.free #hint{top:calc(var(--top) + 116px)}#hint div{display:inline-block;background:color-mix(in srgb,var(--panel) 94%,transparent);border-radius:22px;padding:10px 20px 12px;max-width:420px}#hint i{display:block;font-style:normal;font-weight:800;font-size:14px;opacity:.75}#hint b{display:block;font-weight:900;font-size:25px;line-height:1.15;color:var(--call)}#hint span{display:block;font-weight:700;font-size:16px;line-height:1.3;white-space:pre-line;margin-top:3px}
+/* The whole screen is the button. The ring only shows where a thumb could go, and what the phone is waiting for. */
+#hold{position:fixed;left:50%;bottom:max(30px,calc(env(safe-area-inset-bottom) + 14px));width:min(35vw,150px);aspect-ratio:1;transform:translateX(-50%);border-radius:50%;display:grid;place-content:center;text-align:center;font-weight:900;font-size:17px;line-height:1.2;white-space:pre-line;color:var(--ink);background:color-mix(in srgb,var(--panel) 88%,transparent);box-shadow:0 7px 0 #0003,0 12px 24px #0003;pointer-events:none;transition:transform .08s,background .12s}#hold.on{transform:translateX(-50%) translateY(5px) scale(.97);background:#ffd84a}#hold.ready{background:#7be08f}
+#power{position:fixed;right:12px;top:42%;width:26px;height:min(30vh,250px);border-radius:14px;border:3px solid #fff;background:color-mix(in srgb,var(--shade) 60%,transparent);overflow:hidden;pointer-events:none}#power i{position:absolute;left:0;right:0;bottom:0;height:calc(var(--p,0)*89%);background:linear-gradient(0deg,#57c26a,#f6d43c 78%,#ef5a34);transition:height .25s}#power u{position:absolute;left:0;right:0;bottom:89%;height:3px;background:#fff}
+#far{position:fixed;left:0;right:0;top:calc(var(--top) + 6px);text-align:center;pointer-events:none;font-size:min(18vw,92px)}#far small{font-size:.42em}.free #far{top:calc(var(--top) + 112px)}
+#read{position:fixed;left:12px;right:12px;bottom:max(12px,env(safe-area-inset-bottom));max-width:520px;margin:auto;display:grid;grid-template-columns:auto 1fr;gap:14px;background:var(--panel);border-radius:24px;padding:12px 14px;align-items:center}#read svg{height:150px;display:block}#read b{font-weight:900;font-size:22px;line-height:1.15;display:block}#read p{margin:5px 0 10px;font-weight:700;font-size:16px;line-height:1.35;white-space:pre-line}.pair{display:flex;gap:7px}.pair+.pair{margin-top:7px}.pair button{flex:1;min-height:48px;border-radius:18px;background:var(--soft);font-weight:800;font-size:16px;padding:0 6px;line-height:1.1}.pair .go{background:var(--accent);color:#fff}
+.sheet{position:fixed;inset:0;overflow-y:auto;display:grid;align-content:center;padding:max(20px,env(safe-area-inset-top)) 20px max(22px,env(safe-area-inset-bottom));touch-action:pan-y}
+.sheet>div{display:grid;gap:14px;width:100%;max-width:440px;margin:auto}
+h1,h2{margin:0;text-align:center}h1{font-size:46px}h2{font-size:42px}
+.card{background:var(--panel);border-radius:22px;padding:14px 18px}.card ol{margin:0;padding-left:1.3em}.card li{margin:5px 0}.card p{margin:0}.card p+p{margin-top:8px}
+.big{background:var(--accent);color:#fff;font-weight:900;font-size:22px;min-height:62px;border-radius:31px;box-shadow:0 4px 0 color-mix(in srgb,var(--accent) 60%,#000)}.big:active{transform:translateY(4px);box-shadow:0 0 0 transparent}.big:disabled{opacity:.55}
+.plain{background:var(--panel);font-weight:800;min-height:52px;border-radius:26px}
+.seg{display:flex;background:var(--panel);border-radius:20px;padding:5px;gap:4px}.seg button{flex:1;min-height:46px;border-radius:16px;background:none;font-weight:800;font-size:16px;padding:0 4px}.seg button[aria-pressed=true]{background:var(--ink);color:#fff}
+#msg{color:#fff;font-weight:800;text-align:center;min-height:1.4em;text-shadow:0 1px 4px #0008}
+textarea{width:100%;height:26vh;border:0;border-radius:16px;padding:12px;font:12px/1.45 ui-monospace,Menlo,monospace;color:var(--ink);background:var(--panel);-webkit-user-select:text;user-select:text;touch-action:auto}
+@media(orientation:landscape){.sheet>div{max-width:560px}#hold{width:22vw}}
+</style>
+</head>
+<body>
+<canvas id="stage"></canvas>
+<div id="hint" hidden><div><i></i><b></b><span></span></div></div>
+<div id="far" class="edge" hidden></div>
+<div id="power" hidden><i></i><u></u></div>
+<div id="hold" hidden></div>
+<div id="top" hidden><div class="bar" id="clubs"></div><div class="bar"><button id="level"></button><button id="results">Results</button><button id="leave">Close</button></div></div>
+<div id="read" hidden><svg viewBox="0 0 60 200" aria-hidden="true"><rect x="2" y="2" width="56" height="196" rx="8" fill="#8fd052"/><path d="M30 8v184" stroke="#fff9" stroke-width="1.5" stroke-dasharray="4 6"/><circle id="goal" r="6" fill="#b9ec7e" stroke="#fff" stroke-width="1.5"/><path id="path" fill="none" stroke="#14361f" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/><circle id="end0" r="4.5" fill="#fff" stroke="#14361f" stroke-width="2"/></svg><div><b id="was"></b><p id="how"></p><div class="pair" id="ask"><button id="no">Not what<br>I meant</button><button class="go" id="yes">That’s it</button></div><div class="pair"><button id="redo">Hit it again</button><button class="go" id="next" hidden>Next ball</button></div></div></div>
+<section class="sheet" id="hello"><div>
+  <h1 class="edge">Golf</h1>
+  <div class="card"><ol><li>Grip the lower end of the phone tightly with both hands, like a club, thumbs on the screen.</li><li>Point the top end at the ground, and hold still until you hear a chime.</li><li>Keep a thumb on the screen and swing. Without a thumb it’s only a practice swing.</li><li>Lift the phone and watch the ball.</li></ol></div>
+  <div class="card"><p>Clear the space for a full swing, above you too. A comfortable speed is enough. Turn the sound up, and lock the screen upright.</p></div>
+  <div class="seg" id="hand" role="group" aria-label="Which way you play"><button data-h="0" aria-pressed="true">Right-handed</button><button data-h="1" aria-pressed="false">Left-handed</button></div>
+  <button class="big" id="test" disabled>Loading…</button><button class="plain" id="play" disabled>Just practise</button><div id="msg" role="status"></div>
+</div></section>
+<section class="sheet" id="end" hidden><div>
+  <h2 class="edge" id="total"></h2>
+  <div class="card"><p id="sum"></p></div>
+  <button class="big" id="copy">Copy results</button><textarea id="rep" readonly aria-label="Results"></textarea>
+  <button class="plain" id="back">Back</button>
+</div></section>
+<script>addEventListener('error', e => { const m = document.getElementById('msg'), w = e.message || (e.target && e.target.src ? 'missing ' + e.target.src.split('/').pop() : ''); if (w) m.textContent = /webgl/i.test(w) ? 'This browser can’t draw 3D.' : 'Problem: ' + w; }, true);</script>
+<script src="../vendor/three.min.js"></script><script src="../swing/detect.js"></script><script src="club.js"></script><script src="flight.js"></script><script src="range.js"></script><script src="solo.js"></script>
+</body>
+</html>
