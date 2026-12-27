@@ -68,7 +68,7 @@ i.dot{width:1em;height:1em;border-radius:50%;display:inline-block;flex:none}
 #chips button{background:color-mix(in srgb,var(--panel) 88%,transparent);border-radius:1em;font-weight:800;min-height:2.2em;padding:0 1em}
 .two.playing #chips,.playing #full,.playing #prefs{display:none}
 /* Picking a sport */
-#sports{position:fixed;left:3vw;bottom:9vh;right:34.5vw;display:grid;grid-template-columns:repeat(3,1fr);gap:calc(var(--u)*1.2)}
+#sports{position:fixed;left:3vw;bottom:9vh;right:34.5vw;display:grid;grid-template-columns:repeat(var(--n,3),1fr);gap:calc(var(--u)*1.2)}
 #sports button{background:var(--panel);border-radius:calc(var(--u)*1.7);padding:calc(var(--u)*.8);box-shadow:var(--lift);text-align:left;display:grid;gap:calc(var(--u)*.7);transition:transform .15s}#sports button:hover{transform:translateY(-4px)}
 #sports img{display:block;width:100%;aspect-ratio:16/10;object-fit:cover;border-radius:calc(var(--u)*1.1)}#sports span{display:block;padding:0 .4em .3em;font-weight:500}#sports b{display:block;font-weight:900;font-size:1.75em;line-height:1.15;color:var(--call)}
 .picking #panel{align-content:start;bottom:auto}
