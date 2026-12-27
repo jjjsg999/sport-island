@@ -29,7 +29,7 @@ exports.axis = axis; exports.mul = mul;
 // The same arm, moved a reading at a time, so that it can answer what happens in a match.
 exports.arm = function ({ order = 'xyz', start = axis(1, 0, 0, 35), noise = 40, seed = 5, home = 110 } = {}) { // A.face: which way the person stands, in degrees to the left
   let q = start, r = seed, last = null; const rnd = () => (r = (r * 16807) % 2147483647) / 2147483647 - .5, A = { parts: [], add: (...p) => A.parts.push(...p.flat()) };
-  A.read = t => { const dt = last == null ? .0167 : (t - last) / 1000; last = t; A.parts = A.parts.filter(p => t < p.at + p.ms + 60); const w = [0, 0, 0]; for (const p of A.parts) { const h = hump((t - p.at) / p.ms); for (let i = 0; i < 3; i++) w[i] += p.turn[i] * h; } if (!A.parts.length) { const c = mul(A.face ? mul(axis(0, 0, 1, A.face), start) : start, [-q[0], -q[1], -q[2], q[3]]), g = c[3] < 0 ? -1 : 1, n = Math.hypot(c[0], c[1], c[2]), sp = Math.min(home, Math.acos(Math.min(1, Math.abs(c[3]))) * 2 / D * (home > 110 ? 6 : 3)); if (n > .01) for (let i = 0; i < 3; i++) w[i] += c[i] * g / n * sp; } // between shots the hand drifts back to where it started
+  A.read = t => { const dt = last == null ? .0167 : (t - last) / 1000; last = t; A.parts = A.parts.filter(p => t < p.at + p.ms + 60); const w = [0, 0, 0]; for (const p of A.parts) { const h = hump((t - p.at) / p.ms); for (let i = 0; i < 3; i++) w[i] += p.turn[i] * h; } if (!A.parts.length) { const c = mul(A.pose || (A.face ? mul(axis(0, 0, 1, A.face), start) : start), [-q[0], -q[1], -q[2], q[3]]), g = c[3] < 0 ? -1 : 1, n = Math.hypot(c[0], c[1], c[2]), sp = Math.min(home, Math.acos(Math.min(1, Math.abs(c[3]))) * 2 / D * (home > 110 ? 6 : 3)); if (n > .01) for (let i = 0; i < 3; i++) w[i] += c[i] * g / n * sp; } // between shots the hand drifts back to where it started
     for (let i = 0; i < 3; i++) w[i] += rnd() * noise; q = mul(axis(...w, Math.hypot(...w) * dt), q); const d = rot([-q[0], -q[1], -q[2], q[3]], w); return [order === 'zxy' ? { alpha: d[2], beta: d[0], gamma: d[1] } : { alpha: d[0], beta: d[1], gamma: d[2] }, euler(q)]; };
   return A;
 };
@@ -38,4 +38,9 @@ exports.bowl = function (at, { s = 1, twist = 0, off = 0, lower = true, pause = 
   const c = Math.cos(off * D), n = -Math.sin(off * D), way = v => [v * c, v * n, 0], area = (deg, ms) => deg / (ms / 2000), out = [], down = lower ? 120 : 0;
   out.push({ at: at - half - pause - 900, ms: 850, turn: way(-area(down + back, 850)) }, { at: at - half, ms: half * 2, turn: way(area(back + 75, half * 2) * s) }, { at: at + half + 250, ms: 700, turn: way(area(30, 700)) });
   if (twist) out.push({ at: at - 130, ms: 260, turn: [0, 0, -area(twist, 260)] }); return out; // the arm hangs down here, so turning the wrist is a turn about the upright. To the right is clockwise, looking down the arm
+};
+// A sword cut, fastest at time 'at'. angle: where the tip goes, 0 is to the right and 90 is up. From a guard pointing ahead and 'lift' degrees up.
+exports.cut = function (at, angle, { s = 1, half = 110, lift = 35, wind = 45, arc = 110, home = true } = {}) {
+  const r = Math.cos(angle * D), u = Math.sin(angle * D), b = [0, Math.cos(lift * D), Math.sin(lift * D)], v = [r, -u * b[2], u * b[1]], w = [b[1] * v[2] - b[2] * v[1], b[2] * v[0] - b[0] * v[2], b[0] * v[1] - b[1] * v[0]], way = (deg, ms) => w.map(k => k * deg / (ms / 2000)), out = [];
+  if (wind) out.push({ at: at - half - 420, ms: 420, turn: way(-wind, 420) }); out.push({ at: at - half, ms: half * 2, turn: way(arc * s, half * 2) }); if (home) out.push({ at: at + half + 60, ms: 620, turn: way(-(arc * s - wind), 620) }); return out;
 };
