@@ -54,7 +54,7 @@ textarea{width:100%;height:26vh;border:0;border-radius:16px;padding:12px;font:12
   <button class="big" id="copy">Copy results</button><textarea id="rep" readonly aria-label="Results"></textarea>
   <button class="plain" id="back">Keep bowling</button>
 </div></section>
-<script>globalThis.BARE = true;</script>
+<script>globalThis.BARE = true; addEventListener('error', e => { const m = document.getElementById('msg'), w = e.message || (e.target && e.target.src ? 'missing ' + e.target.src.split('/').pop() : ''); if (w) m.textContent = /webgl/i.test(w) ? 'This browser can’t draw 3D.' : 'Problem: ' + w; }, true);</script>
 <script src="../vendor/three.min.js"></script><script src="../game/theme.js"></script><script src="../game/world.js"></script><script src="../swing/detect.js"></script><script src="pins.js"></script><script src="throw.js"></script><script src="alley.js"></script><script src="solo.js"></script>
 </body>
 </html>
