@@ -149,8 +149,9 @@ root.ALLEY = {
   // place: [x, y, z] and turn [x, y, z, w]
   setBall(p, q, k = 0) { const { ball, ballF } = used[k]; ball.visible = ballF.visible = !!p; if (!p) return; ball.position.set(...p); if (q) ball.quaternion.set(...q); ballF.position.copy(ball.position); ballF.quaternion.copy(ball.quaternion); },
   setPin(i, p, q, k = 0) { const a = used[k].pins[i], b = used[k].pinsF[i]; a.visible = b.visible = !!p; if (!p) return; a.position.set(...p); q ? a.quaternion.set(...q) : a.quaternion.identity(); b.position.copy(a.position); b.quaternion.copy(a.quaternion); },
-  aim(on, x, t, k = 0) { const { arrow } = used[k]; arrow.visible = on; if (on) { arrow.position.x = x; arrow.children.forEach((o, i) => o.material.opacity = .25 + .6 * max(0, sin(t * 4 - i * .9))); } },
-  line(solid, x, k = 0) { const { line } = used[k]; line.visible = solid > 0; line.position.x = x; line.material.opacity = solid; },
+  // turn: which way the player's body aims, in radians to the right. The arrows show it larger than it is, because one degree is a lot at the far end; the line shows it as it is.
+  aim(on, x, t, k = 0, turn = 0) { const { arrow } = used[k]; arrow.visible = on; if (on) { arrow.position.x = x; arrow.rotation.y = -turn * 9; arrow.children.forEach((o, i) => o.material.opacity = .25 + .6 * max(0, sin(t * 4 - i * .9))); } },
+  line(solid, x, k = 0, turn = 0) { const { line } = used[k]; line.visible = solid > 0; line.position.x = x - turn * line.position.z; line.rotation.z = -turn; line.material.opacity = solid; },
   // The lamps that follow the ball, for whoever's picture is drawn next.
   light(focus, k = 0) { const X = this.x(k); key.position.set(X + P[id].key[2][0] * .55, P[id].key[2][1], focus + P[id].key[2][2]); key.target.position.set(X, 0, focus - .6); deckL.position.x = X; },
   step(t, dt, focus) { if (focus != null) this.light(focus); if (at.fans) at.fans.forEach((f, i) => f.rotation.y = t * (2.4 + i * .2)); if (id === 'roof') WORLD.step(t, dt); }

@@ -6,22 +6,26 @@
 // Which way the arm swings shows in two ways. Without a turn of the wrist, the forward swing alone tells it, from hanging down to pointing ahead. With one, the arm crosses the body there, and the whole swing from the back tells it better.
 (function (root) {
 'use strict';
-const D = Math.PI / 180, { abs, min, max, hypot, acos, atan2, sign } = Math, clamp = (v, a, b) => max(a, min(b, v));
+const D = Math.PI / 180, { abs, min, max, hypot, acos, atan2, sign } = Math, clamp = (v, a, b) => max(a, min(b, v)), lerp = (a, b, t) => a + (b - a) * t;
 const mul = (a, b) => [a[3] * b[0] + a[0] * b[3] + a[1] * b[2] - a[2] * b[1], a[3] * b[1] - a[0] * b[2] + a[1] * b[3] + a[2] * b[0], a[3] * b[2] + a[0] * b[1] - a[1] * b[0] + a[2] * b[3], a[3] * b[3] - a[0] * b[0] - a[1] * b[1] - a[2] * b[2]], inv = q => [-q[0], -q[1], -q[2], q[3]], turn = (q, v) => mul(mul(q, [...v, 0]), inv(q)).slice(0, 3);
 // How a swing becomes a ball. slow and fast: the arm's top speed, in degrees a second, for the slowest and the fastest ball.
-const FEEL = { least: 230, slow: 260, fast: 900, low: 5, high: 11, back: 20, arm: .075, sway: 1.6, wrist: 15, full: 40, later: 200, lean: 8, fore: 1.6, calm: 4, hand: 1 };
-// sway: an arm that swings outwards seems to turn the wrist inwards, by this many degrees for each of its own, up to 16 of them; that is taken off first. wrist, full: how far the wrist must turn after that before the ball curves at all, and for the most curve. later: how long after the ball has left the wrist still counts, in ms.
+const FEEL = { least: 230, slow: 260, fast: 900, low: 5, high: 11, back: 20, arm: .075, rest: [12, 28, 34], wrist: 9, full: 30, still: 4, steer: .08, settle: 25, later: 200, lean: 8, fore: 1.6, calm: 4, hand: 1 };
+// rest: how far the wrist of a straight throw turns by itself, towards the body, in each of the readings that measure() takes; that is taken off. still, steer: how far the body must turn, in degrees, before that aims the ball, and by how many degrees for each one more. settle: in how many seconds straight ahead follows a player who has turned. wrist, full: how far the wrist must turn after that before the ball curves at all, and for the most curve. later: how long after the ball has left the wrist still counts, in ms.
 // lean, fore: how many degrees across, away from the body, the whole swing and the forward swing of a straight throw go. calm: how far off straight still counts as straight. hand: 1 right, -1 left.
 
 root.throwDetector = function (o = {}) {
-  const S = { ...FEEL, ...o }; let trace = [], face = null, last = null, hist = [], st = null, rate = 0, log = [], blocked = 0;
+  const S = { ...FEEL, ...o }; let trace = [], home = null, readyAt = null, faced = 0, face = null, last = null, hist = [], st = null, rate = 0, log = [], blocked = 0;
   const fresh = () => ({ back: 0, backAt: 0, fwd: 0, peak: 0, peakAt: 0, gone: 0, from: 0 }); st = fresh();
   // Which way the player faces: while they look at the screen, its back and its top both point ahead.
   function look(q) { const v = turn(q, [0, 1, -1]), n = hypot(v[0], v[1]); if (n > .35) face = [v[0] / n, v[1] / n]; return face; }
   return {
     set: k => Object.assign(S, k), get feel() { return S; }, get face() { return face; },
     // Call this while the screen is being touched or looked at, and before every throw.
-    ready(q) { look(q); st = fresh(); log = []; trace = []; },
+    ready(q, t) { look(q); if (face) follow(t); st = fresh(); log = []; trace = []; },
+    // Straight ahead is where the player faces now.
+    centre() { home = face ? heading(face) : null; faced = 9; },
+    // Where the body aims, before the arm has done anything: an angle in radians, and how far the body has turned in degrees.
+    get aim() { return steer(); }, get body() { return body(); },
     // The phone's own turning speed, in any order of axes: only its size is used, to double-check.
     motion(t, r) { if (r && r.alpha != null) { const v = hypot(r.alpha, r.beta, r.gamma); rate = v; if (st.fwd > 0 && !st.gone) st.rate = max(st.rate || 0, v); } },
     // One orientation reading. Returns nothing, { k: 'go', speed } as the ball leaves the hand, or a moment later { k: 'throw', ... } with everything known about it.
@@ -35,7 +39,7 @@ root.throwDetector = function (o = {}) {
       else if (v > 45 && t < blocked) return null;
       else if (v > 45) {
         if (!st.fwd) st.from = t; st.fwd += v * step; if (v > st.peak) { st.peak = v; st.peakAt = t; st.q = q; }
-        const swungBack = st.back >= S.back && st.from - st.backAt < 1500; if (st.peak >= S.least && swungBack && st.fwd > 22 && (v < st.peak * .93 && t - st.peakAt > 8 || st.fwd > 130)) { st.gone = t; const m = measure(t); st.off = m.off; return { k: 'go', t, speed: speedOf(st.peak), spin: spinOf(m.twist), angle: angleOf(m.off, spinOf(m.twist)) }; }
+        const swungBack = st.back >= S.back && st.from - st.backAt < 1500; if (st.peak >= S.least && swungBack && st.fwd > 22 && (v < st.peak * .93 && t - st.peakAt > 8 || st.fwd > 130)) { st.gone = t; const m = measure(t); st.off = m.off; return { k: 'go', t, speed: speedOf(st.peak), spin: spinOf(m.twist), angle: angleOf(m.off, spinOf(m.twist)) + steer() }; }
       } else if (st.fwd > 0) { const soft = st.peak > 110 && st.back >= S.back; const p = st.peak; st = fresh(); if (soft && p < S.least) return { k: 'soft', t, peak: Math.round(p) }; }
       else if (st.back && t - st.backAt > 1500) st = fresh();
       return null;
@@ -45,20 +49,27 @@ root.throwDetector = function (o = {}) {
   function speedOf(p) { return S.low + (S.high - S.low) * clamp((p - S.slow) / (S.fast - S.slow), 0, 1) ** .85; }
   // Which way the ball sets off, in radians. A small swing to the side already shows, and a wide one doesn't throw the ball away. When the wrist turns one way and the arm swings out the other, that is a hook, and the arm counts for more.
   function angleOf(off, spin) { const n = Math.max(0, abs(off) - S.calm), h = off * spin < 0 ? abs(spin) : 0, plain = 1.4 * (1 - Math.exp(-n / 8)) + .05 * Math.max(0, n - 14), hook = clamp(abs(off) - 2, 0, 26) * (S.arm + .03); return Math.sign(off) * (plain + (hook - plain) * h) * D; }
-  // From the moment the arm hangs straight down: how far the wrist has turned (to the right is plus), and which way the arm swung, in degrees to the right.
+  // The body can aim too: turning it while lining up moves the aim, once it has turned a little.
+  function heading(f) { return atan2(f[0], f[1]) / D; }
+  // Straight ahead is learnt from where the player faces while lining up. For the first two seconds it settles quickly; after that it follows slowly, so that a body turned to aim still counts, but shuffling round or a phone that loses its bearings does not add up. Somebody who has turned right round is not aiming.
+  function follow(t) { const dt = t == null || readyAt == null ? 0 : clamp(t - readyAt, 0, 100) / 1000; if (t != null) readyAt = t; faced += dt; if (home == null || abs(body()) > 50) home = heading(face); else home = wrap(home + body() * (1 - Math.exp(-dt / (faced > 2 ? S.settle : .5)))); }
+  function wrap(a) { return ((a % 360) + 540) % 360 - 180; }
+  function steer() { const b = body(); return Math.sign(b) * clamp((abs(b) - S.still) * S.steer, 0, 1.7) * D; }
+  function body() { return home == null || !face ? 0 : wrap(heading(face) - home); }
+  // What the arm and the wrist did. off: which way the arm swung, in degrees to the right of where the body faced. twist: how far the wrist turned, to the right is plus.
+  // The wrist: how far the phone has rolled about its own length, measured against the line that the arm really swung along. Measured against anything else, a swing to the side looks like a turning wrist. Two readings together are steadier than one: from hanging down until the ball leaves, against the line of the forward swing, and from the very back until just after, against the line of the whole swing.
   function measure(t) {
-    const ahead = [face[0], face[1], 0], right = [face[1], -face[0], 0], dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], l = trace.filter(a => a.t >= st.from - 150 && a.t <= t).map(a => { const top = turn(a.q, [0, 1, 0]); return { t: a.t, q: a.q, top, x: dot(top, right), y: dot(top, ahead) }; });
-    let back = 0, front = 0, hang = 0, sum = 0, twist = 0; l.forEach((a, i) => { if (a.t <= st.gone && a.y < l[back].y) back = i; }); front = l.findIndex((a, i) => i > back && a.y > .5); if (front < 0) { front = back; l.forEach((a, i) => { if (i > back && a.y > l[front].y) front = i; }); } /* the way the arm sets out, before it crosses the body */ hang = l.findIndex((a, i) => i > back && a.y > 0); if (hang < 0) hang = back;
-    // Every small turn is split in two: the swing, about a level line across the body, and the wrist, about the length of the phone. So a phone held at a slant does not look like a turning wrist.
-    for (let i = hang + 1; i < l.length; i++) { const d = mul(l[i].q, inv(l[i - 1].q)), g = (d[3] < 0 ? -2 : 2) / D, w = [d[0] * g, d[1] * g, d[2] * g], c = dot(l[i].top, right); sum += (dot(w, l[i].top) - dot(w, right) * c) / max(.25, 1 - c * c); if (abs(sum) > abs(twist)) twist = sum; }
-    const across = atan2(l[front].x - l[back].x, l[front].y - l[back].y) / D; const turned = twist + S.sway * clamp(across, -16, 16), k = abs(spinOf(turned)); let late = null;
-    { // the straight line that fits the forward swing best, seen from above
-      const f = l.filter((a, i) => i > back && a.t <= st.gone && a.y > -.1 && a.y < .75), n = f.length, mx = f.reduce((v, a) => v + a.x, 0) / n, my = f.reduce((v, a) => v + a.y, 0) / n, yy = f.reduce((v, a) => v + (a.y - my) ** 2, 0); if (n > 3 && yy > .15) late = Math.atan(f.reduce((v, a) => v + (a.x - mx) * (a.y - my), 0) / yy) / D - S.fore * S.hand; }
-    return { twist: turned, off: late == null ? across - S.lean * S.hand : late + (across - S.lean * S.hand - late) * k };
+    const ahead = [face[0], face[1], 0], right = [face[1], -face[0], 0], dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], l = trace.filter(a => a.t >= st.from - 150 && a.t <= t).map(a => { const top = turn(a.q, [0, 1, 0]); return { t: a.t, top, edge: turn(a.q, [1, 0, 0]), x: dot(top, right), y: dot(top, ahead) }; });
+    let back = 0; l.forEach((a, i) => { if (a.t <= st.gone && a.y < l[back].y) back = i; }); let hang = l.findIndex((a, i) => i > back && a.y > 0); if (hang < 0) hang = back;
+    // The straight line that fits a part of the swing best, seen from above, in degrees to the right.
+    const line = (lo, hi) => { const f = l.filter((a, i) => i > back && a.t <= st.gone && a.y > lo && a.y < hi), n = f.length, mx = f.reduce((v, a) => v + a.x, 0) / n, my = f.reduce((v, a) => v + a.y, 0) / n, yy = f.reduce((v, a) => v + (a.y - my) ** 2, 0); return n > 3 && yy > .15 ? Math.atan(f.reduce((v, a) => v + (a.x - mx) * (a.y - my), 0) / yy) / D : null; };
+    const whole = line(-2, .5) ?? 0, fore = line(-.1, .75) ?? whole;
+    const rolled = (i, k, way) => { const c = Math.cos(way * D), s = Math.sin(way * D), N = [right[0] * c - ahead[0] * s, right[1] * c - ahead[1] * s, 0], at = a => { const n = dot(N, a.top), u = [N[0] - n * a.top[0], N[1] - n * a.top[1], -n * a.top[2]], w = [a.top[1] * u[2] - a.top[2] * u[1], a.top[2] * u[0] - a.top[0] * u[2], a.top[0] * u[1] - a.top[1] * u[0]]; return atan2(dot(a.edge, w), dot(a.edge, u)) / D; }; let sum = 0, was = at(l[0]); const all = [0]; for (let n = 1; n < l.length; n++) { const now = at(l[n]), c = 1 - dot(N, l[n].top) ** 2; sum += wrap(now - was) * c / max(.3, c); was = now; all.push(sum); } const when = t => { const n = l.findIndex(a => a.t >= t); return n < 0 ? sum : n ? lerp(all[n - 1], all[n], (t - l[n - 1].t) / max(1, l[n].t - l[n - 1].t)) : 0; }; return when(k) - when(i); };
+    const u = l[hang], v = l[hang - 1], down = hang > back && v ? lerp(v.t, u.t, clamp(-v.y / max(1e-6, u.y - v.y), 0, 1)) : u.t, up = l.find((a, i) => i > back && a.y > .75), go = max(down, st.gone, up ? up.t : 0) /* a ball that left early: the wrist is still judged with the arm well forward */, gone = l.at(-1).t >= go + 60, twist = (rolled(down, go, fore) + S.rest[0] * S.hand + rolled(l[back].t, go + 100, whole) + (gone ? S.rest[1] : S.rest[2]) * S.hand) / 2, k = abs(spinOf(twist)), late = fore - S.fore * S.hand, early = whole - S.lean * S.hand; return { twist, off: late + (early - late) * k };
   }
   function done(t) {
     const g = st.gone, off = st.off, tw = measure(t).twist;
-    const out = { k: 'throw', t: g, speed: speedOf(st.peak), peak: Math.round(st.peak), rate: Math.round(st.rate || 0), back: Math.round(st.back), forward: Math.round(st.fwd), after: Math.round(g - st.peakAt), took: Math.round(g - st.from), off: Math.round(off * 10) / 10, twist: Math.round(tw), spin: spinOf(tw), angle: angleOf(off, spinOf(tw)) };
+    const out = { k: 'throw', t: g, speed: speedOf(st.peak), peak: Math.round(st.peak), rate: Math.round(st.rate || 0), back: Math.round(st.back), forward: Math.round(st.fwd), after: Math.round(g - st.peakAt), took: Math.round(g - st.from), off: Math.round(off * 10) / 10, twist: Math.round(tw), spin: spinOf(tw), angle: angleOf(off, spinOf(tw)) + steer(), body: Math.round(body()) };
     st = fresh(); blocked = t + 700; return out;
   }
   function spinOf(tw) { return sign(tw) * clamp((abs(tw) - S.wrist) / (S.full - S.wrist), 0, 1); }

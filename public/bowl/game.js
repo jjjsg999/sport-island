@@ -71,7 +71,7 @@ function advise() {
   }
 }
 function heard(f, q) {
-  const p = playerOf(f); if (!p || host.paused()) return; const i = p.i; if (q.k === 'line') M.aim(i, +q.x || 0); else if (q.k === 'arm') M.arm(i, +q.a || 0); else if (q.k === 'go') M.go(i, +q.speed || 6, +q.angle || 0, +q.spin || 0); else if (q.k === 'throw') M.throw(i, q);
+  const p = playerOf(f); if (!p || host.paused()) return; const i = p.i; if (q.k === 'line') M.aim(i, +q.x || 0); else if (q.k === 'arm') M.arm(i, +q.a || 0); else if (q.k === 'face') M.face(i, +q.a || 0); else if (q.k === 'go') M.go(i, +q.speed || 6, +q.angle || 0, +q.spin || 0); else if (q.k === 'throw') M.throw(i, q);
   else if (q.k === 'tap' && q.c === 'rails') flipRails(f);
 }
 function flipRails(f) { rails[f.id] = !rails[f.id]; save('si.rails', rails); const p = playerOf(f); if (p) { p.rails = rails[f.id]; if (p.state === 'aim') BOWLSTAGE.rails(p.i, p.rails); } snd.pick(); host.paused() ? host.resting() : advise(); }

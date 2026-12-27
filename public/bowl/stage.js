@@ -43,7 +43,7 @@ function lane(w, p, t, dt, f, X) {
   b.step(dt, t, { doing: aiming ? p.arm < -8 || p.swing >= 0 ? 'swing' : 'aim' : 'gone', arm: p.arm, mood: done ? !M.over || score(p) === M.best ? 'win' : '' : p.state === 'show' ? w.mood : '', face: 0, look: aiming ? 0 : b.side * -.1 }, { x: X + (aiming || p.state === 'roll' || p.state === 'show' ? p.x : 0) });
   if (aiming || !p.way) { stand(w.k, p.standing || full(), (1 - w.rack) ** 2 * .55); b.palm(tmp); w.ball.set(tmp.x - X, tmp.y, tmp.z); ALLEY.setBall(done ? null : [w.ball.x, w.ball.y, w.ball.z], [0, 0, 0, 1], w.k); w.focus = .2; }
   else roll(w, p);
-  ALLEY.aim(aiming && p.human && !done && p.arm > -8, p.x, t, w.k); ALLEY.line(aiming && p.human ? f.guide(p) : 0, p.x, w.k);
+  ALLEY.aim(aiming && p.human && !done && p.arm > -8, p.x, t, w.k, p.turn); ALLEY.line(aiming && p.human ? f.guide(p) : 0, p.x, w.k, p.turn);
 }
 const LINEZ = .5, score = p => p.total;
 function stand(k, list, drop = 0) { for (let i = 0; i < 10; i++) { const q = list.find(p => p.i === i); ALLEY.setPin(i, q ? [q.x, MID + drop, q.z] : null, null, k); } }

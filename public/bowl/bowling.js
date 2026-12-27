@@ -23,13 +23,13 @@ function plan(p, rnd) {
 // On 'turns' everyone waits for their go. On 'lanes' everyone bowls at the same time.
 root.bowlMatch = function (o) {
   const N = o.frames || 10, rnd = o.random || random, on = o.on || (() => {}), M = { T: 0, N, how: o.how === 'lanes' ? 'lanes' : 'turns', over: false, turn: 0, best: null };
-  const P = M.players = o.players.map((q, i) => ({ i, level: 1, ...q, was: q.human, balls: [], standing: null, state: 'wait', x: 0, arm: 0, at: 0, t: 0, way: null, r: null, o: null, streak: 0, strikes: 0, spares: 0, fast: 0, count: 0 }));
+  const P = M.players = o.players.map((q, i) => ({ i, level: 1, ...q, was: q.human, balls: [], standing: null, state: 'wait', x: 0, turn: 0, arm: 0, at: 0, t: 0, way: null, r: null, o: null, streak: 0, strikes: 0, spares: 0, fast: 0, count: 0 }));
   const score = p => BOWL.score(p.balls, N); M.score = i => score(P[i]);
   const aim = p => { p.state = 'aim'; p.t = 0; p.arm = 0; p.way = p.r = p.o = null; p.at = 0; p.hit = p.told = false; p.plan = null; p.swing = -1; p.wait = 1 + rnd() * .9; on('aim', { p }); };
   // Everyone who is still bowling, and how far the slowest person has come: a computer never runs ahead of the people.
   const pace = () => min(...P.filter(p => p.human && p.state !== 'done').map(p => score(p).frame), 99);
   M.start = () => { if (M.how === 'lanes') P.forEach(aim); else { M.turn = 0; on('turn', { p: P[0], first: true }); aim(P[0]); } };
-  M.aim = (i, x) => { const p = P[i]; if (p.state === 'aim' && p.human) p.x = clamp(x, -.44, .44); }; M.arm = (i, a) => { const p = P[i]; if (p.state === 'aim' && p.human) p.arm = clamp(a, -180, 60); };
+  M.aim = (i, x) => { const p = P[i]; if (p.state === 'aim' && p.human) p.x = clamp(x, -.44, .44); }; M.face = (i, a) => { const p = P[i]; if (p.state === 'aim' && p.human) p.turn = clamp(a, -.04, .04); }; M.arm = (i, a) => { const p = P[i]; if (p.state === 'aim' && p.human) p.arm = clamp(a, -180, 60); };
   // The ball leaves the hand. The first message says how fast, which way and how the wrist has turned so far; a moment later, once the wrist has finished, the second one settles the curve.
   M.go = (i, speed, angle = 0, spin = 0) => { const p = P[i]; if (p.state !== 'aim' || M.over) return false; release(p, BOWL.curve({ x: p.x, speed: clamp(speed, 4, 12), angle: clamp(+angle || 0, -.09, .09), spin: clamp(+spin || 0, -1, 1), to: BOWL.facing(p.standing), rails: p.rails })); return true; };
   M.throw = (i, q) => { const p = P[i], w = BOWL.curve({ x: q.x == null ? p.x : clamp(q.x, -.44, .44), speed: clamp(+q.speed || 6, 4, 12), angle: clamp(+q.angle || 0, -.09, .09), spin: clamp(+q.spin || 0, -1, 1), to: BOWL.facing(p.standing), rails: p.rails }); if (p.state === 'aim' && !M.over) release(p, w); else if (p.state !== 'roll' || p.sure) return false; decide(p, w); return true; };
