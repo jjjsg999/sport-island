@@ -8,7 +8,7 @@ Tennis comes first, then bowling, swordplay and golf, all set in Hong Kong.
 | `src/worker.js` | The room. It passes messages between the PC and the phones |
 | `public/swing/` | The arm-swing test and phone controller |
 | `public/game/` | The game on the big screen: `tennis.js` holds the rules, `theme.js` the colours, `world.js` the harbourfront, `people.js` the players, `show.js` the drawing, `main.js` everything else |
-| `public/bowl/` | Bowling, so far a throw test on one phone: `pins.js` rolls the ball and knocks down the pins, `throw.js` reads the arm, `alley.js` draws the three places, `sound.js` makes the pins, the ball and the echo, `solo.js` runs the test |
+| `public/bowl/` | Bowling. `bowling.js` has the rules, the turns and the computer's bowlers; `pins.js` rolls the ball and knocks down the pins, in the background through `roller.js`; `alley.js` draws the three places and up to four lanes, `bowler.js` the people, `stage.js` the picture, `sound.js` the pins and the echo; `game.js` ties it to the TV page. `throw.js` reads the arm on the phone. `index.html` and `solo.js` are the throw test on one phone |
 | `public/vendor/` | Three.js for drawing and Rapier for the pins |
 | `docs/swing-message.md` | The messages that both halves agree on |
 | `docs/aiming.md` | How aiming works, version by version, and how to go back |
@@ -21,7 +21,7 @@ The players come from `public/game/cast.js`. After changing it, run `node tools/
 
 ## Planned
 
-- The full bowling game, then swordplay and golf
+- Swordplay, then golf
 - Players making their own character, saved on the phone. A character is already a plain list of features, so this adds a page to choose them
 
 `npm install`, then `npm run dev` to run it and `npm run test:room` to test the room.

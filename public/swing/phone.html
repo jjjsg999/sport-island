@@ -45,6 +45,11 @@ h1{margin:0;font-weight:900;font-size:44px;line-height:1.05;color:#fff;letter-sp
 #who{gap:8px}#pn{flex:1;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#who span:last-child{white-space:nowrap}
 #small,#guide{flex:none;background:#0003;color:#fff;font-weight:800;font-size:15px;border-radius:14px;min-height:40px;padding:0 13px}
 #guide[aria-pressed=true]{background:var(--panel);color:var(--ink)}
+/* Bowling: the lane from above. Slide the ball anywhere on it. */
+#lane{touch-action:none;grid-row:4;position:relative;border-radius:28px;overflow:hidden;background:#d9ac72;min-height:0}#lane[hidden]{display:none}#lane svg{position:absolute;inset:0;width:100%;height:100%;display:block}
+#tip{position:absolute;left:0;right:0;top:44%;text-align:center;font-weight:900;font-size:24px;line-height:1.2;color:#fff;white-space:pre-line;-webkit-text-stroke:.2em #5a3516;paint-order:stroke fill;pointer-events:none}#tip:empty{display:none}
+#sports{display:grid;grid-template-columns:1fr 1fr;gap:10px}#sports[hidden]{display:none}#sports button{background:var(--panel);border-radius:22px;padding:7px 7px 10px;font-weight:900;font-size:21px}#sports img{display:block;width:100%;aspect-ratio:16/11;object-fit:cover;border-radius:16px;margin-bottom:7px}
+#rail{flex:none;background:#0003;color:#fff;font-weight:800;font-size:15px;border-radius:14px;min-height:40px;padding:0 13px}#rail[aria-pressed=true]{background:var(--panel);color:var(--ink)}#rail[hidden]{display:none}.lane #lk,#rail:not([hidden])~#lk{display:none}
 #hint{font-weight:900;font-size:30px;line-height:1.15;color:#fff;text-shadow:0 1px 3px color-mix(in srgb,var(--d) 60%,transparent);padding:0 14px;white-space:pre-line}
 #sub{color:#fff;font-weight:800;min-height:1.4em}
 #hello [role=status]{font-weight:800;text-align:center;color:#fff;min-height:1.4em}
@@ -54,17 +59,18 @@ h1{margin:0;font-weight:900;font-size:44px;line-height:1.05;color:#fff;letter-sp
 <body>
 <section id="hello">
   <h1>Sports Island</h1>
-  <div class="card"><p>Your phone is the racket.</p><p>Hold it tightly, screen facing you, with a clear arm's length all round. Turn silent mode off to hear the hits.</p></div>
+  <div class="card"><p>Your phone is the racket, and the bowling arm.</p><p>Hold it tightly, screen facing you, with a clear arm's length all round. Turn silent mode off to hear the hits.</p></div>
   <div id="hand" role="group" aria-label="Playing hand"><button data-h="0" aria-pressed="true">Right hand</button><button data-h="1" aria-pressed="false">Left hand</button></div>
   <button class="big" id="start">Start</button>
   <div role="status" id="msg"></div>
 </section>
 <section id="play" hidden>
-  <div id="who"><span id="pn">Player</span><button id="guide" hidden></button><button id="small" hidden></button><span id="lk">Connecting</span></div>
+  <div id="who"><span id="pn">Player</span><button id="guide" hidden></button><button id="rail" hidden></button><button id="small" hidden></button><span id="lk">Connecting</span></div>
   <button class="big" id="act" hidden></button>
-  <div id="mid2"><div id="cast" hidden></div><div id="rows" hidden></div></div>
+  <div id="mid2"><div id="sports" hidden></div><div id="cast" hidden></div><div id="rows" hidden></div></div>
+  <div id="lane" hidden><svg id="laneart" preserveAspectRatio="xMidYMax slice"></svg><div id="tip"></div></div>
   <div id="mid"><div id="hint">Connecting…</div><div id="sub"></div><textarea id="rep" readonly hidden></textarea></div>
 </section>
-<script src="../net.js"></script><script src="../game/cast.js"></script><script src="detect.js"></script><script src="link.js"></script><script src="phone.js"></script>
+<script src="../net.js"></script><script src="../game/cast.js"></script><script src="detect.js"></script><script src="../bowl/throw.js"></script><script src="link.js"></script><script src="phone.js"></script>
 </body>
 </html>

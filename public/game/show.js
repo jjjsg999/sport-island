@@ -21,11 +21,13 @@ function ribbon(q, cam) { const p = q.t.geometry.attributes.position, c = q.t.ge
 root.SHOW = {
   cast(list) { for (const p of people) { p.c.g.traverse(m => m.geometry && m.geometry.dispose()); sc.remove(p.c.g); } people = list.map(o => { const p = person(o); sc.add(p.c.g); return p; }); for (const q of balls) q.hist.length = 0; return people; },
   people: () => people, balls, cams, rd,
+  // Another sport takes the screen: everything that belongs to tennis goes.
+  hide() { this.cast([]); for (const q of balls) q.b.visible = q.s.visible = q.t.visible = false; for (const g of guides) g.visible = false; for (const s of spots) { s.arrow.visible = false; for (const p of s.pads) p.g.visible = false; } for (const r of [...rings, ...bits]) { r.t = 9; r.o.visible = false; } },
   ring(p, s, c, floor) { const r = rings[ri++ % rings.length]; r.o.position.set(p.x, floor ? .05 : p.y, p.z); r.s = s; r.t = 0; r.floor = !!floor; r.o.material.color.set(c); },
   burst(p, n) { for (let i = 0; i < n; i++) { const b = bits[bi++ % bits.length]; b.o.position.set(p.x, p.y, p.z); b.o.material.color.set(root.THEME.ui.hi); b.v.set(Math.random() - .5, Math.random() * .8, Math.random() - .5).multiplyScalar(9); b.t = 0; } },
   kick(view) { if (!calm) { punch[view] = 1; shake = .1; } },
   heat(i, c, w) { balls[i].col.set(c); balls[i].w = w; }, cool(i) { balls[i].hist.length = 0; balls[i].col.copy(white); balls[i].w = .1; },
-  slower() { if (pr > 1) { pr = max(1, pr - .5); size(); return true; } return false; }, wideFor(dbl) { wide = dbl ? 1 : 0; }, size,
+  slower() { if (pr > .7) { pr = pr > 1 ? max(1, pr - .5) : .7; size(); return true; } return false; }, wideFor(dbl) { wide = dbl ? 1 : 0; }, size,
   // f: { views, menu, balls: [{x,y,z} or null], guides: [{p, left, color, best, team, dim}], spot: [team 0's, team 1's] as { pads: [{x, z}], lit, best, held, color, size, dim }, follow: [x, x], deep: [how far back each team is] }
   draw(t, dt, f) {
     WORLD.step(t, dt); rd.toneMappingExposure = (root.EXPOSURE || 1) * (root.EXTRA || .78); shake = max(0, shake - dt * .6);

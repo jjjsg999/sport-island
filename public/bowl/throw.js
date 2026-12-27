@@ -35,7 +35,7 @@ root.throwDetector = function (o = {}) {
       else if (st.back && t - st.backAt > 1500) st = fresh();
       return null;
     },
-    get log() { return log; }
+    get log() { return log; }, get arm() { return st.fwd - st.back; } // where the arm is now, in degrees: minus is behind where it started
   };
   function speedOf(p) { return S.low + (S.high - S.low) * clamp((p - S.slow) / (S.fast - S.slow), 0, 1) ** .85; }
   function done(t) {

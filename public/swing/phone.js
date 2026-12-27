@@ -1,4 +1,4 @@
-// phone.js: the racket. It reads the phone's motion, tells the PC about swings, and shows what the PC says.
+// phone.js: the racket and the bowling arm. It reads the phone's motion, tells the PC about swings and throws, and shows what the PC says.
 {
 const $ = i => document.getElementById(i), now = () => performance.now(), store = (k, v) => { try { return v === undefined ? localStorage.getItem(k) : localStorage.setItem(k, v); } catch { return null; } };
 // The link ends in the room's code, and .g when it is for the game rather than the swing test.
@@ -11,14 +11,14 @@ const snd = {
   init() { try { ac ||= new (window.AudioContext || webkitAudioContext)(); ac.resume(); if (!nb) { nb = ac.createBuffer(1, ac.sampleRate, ac.sampleRate); const d = nb.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; } } catch { ac = null; } },
   noise(f, qv, d, v, a = .002) { if (!ac) return; const s = ac.createBufferSource(), b = ac.createBiquadFilter(), g = ac.createGain(), t = ac.currentTime; s.buffer = nb; s.loop = true; b.type = 'bandpass'; b.frequency.value = f; b.Q.value = qv; g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(v, t + a); g.gain.exponentialRampToValueAtTime(.0001, t + a + d); s.connect(b).connect(g).connect(ac.destination); s.start(t, Math.random() * .5); s.stop(t + a + d + .05); },
   tone(f, e, d, v, ty = 'sine') { if (!ac) return; const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime; o.type = ty; o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(e, t + d); g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.0001, t + d); o.connect(g).connect(ac.destination); o.start(t); o.stop(t + d + .02); },
-  whoosh() { this.noise(900, .8, .15, .25, .03); }, hit(best) { this.noise(1900, 1, .07, .9); this.tone(420, 140, .13, .8, 'triangle'); if (best) this.tone(1320, 1310, .35, .25); }, miss() { this.tone(200, 120, .18, .3); }
+  whoosh() { this.noise(900, .8, .15, .25, .03); }, hit(best) { this.noise(1900, 1, .07, .9); this.tone(420, 140, .13, .8, 'triangle'); if (best) this.tone(1320, 1310, .35, .25); }, miss() { this.tone(200, 120, .18, .3); }, thud() { this.tone(170, 70, .16, .9); this.noise(420, .8, .12, .7); }, turn() { this.tone(660, 655, .16, .5, 'triangle'); setTimeout(() => this.tone(880, 875, .3, .5, 'triangle'), 130); }
 };
 /* ---- motion ---- */
 const flash = () => { document.body.style.background = '#fff'; setTimeout(() => document.body.style.background = '', 60); };
 let began = null; // where the phone pointed as the swing began
-function swung(m, source) { if (stage !== 'play') return; const at = source === 'motion' && q ? swingMaths.heading(q) : null; m.t = link.pcTime(m.t); if (m.k === 'swing') { began = at; snd.whoosh(); flash(); link.sure({ ...m, source }); } else { const way = swingMaths.middle(began, at); link.sure(way == null ? m : { ...m, way }); } }
-addEventListener('deviceorientation', e => { if (e.alpha == null && e.beta == null) return; const t = now(); q = det.orient(t, e.alpha || 0, e.beta, e.gamma); if (stage === 'play' && t - lastTurn > (link.direct() ? 15 : 55)) { lastTurn = t; link.fast({ k: 'turn', q: q.map(v => +v.toFixed(4)) }); } });
-addEventListener('devicemotion', e => { const r = e.rotationRate; if (!r || r.alpha == null) return; moved++; const m = det.motion(now(), r); if (m) swung(m, 'motion'); if (stage === 'warm') warm(); });
+function swung(m, source) { if (stage !== 'play' || quiet) return; const at = source === 'motion' && q ? swingMaths.heading(q) : null; m.t = link.pcTime(m.t); if (m.k === 'swing') { began = at; snd.whoosh(); flash(); link.sure({ ...m, source }); } else { const way = swingMaths.middle(began, at); link.sure(way == null ? m : { ...m, way }); } }
+addEventListener('deviceorientation', e => { if (e.alpha == null && e.beta == null) return; const t = now(); q = det.orient(t, e.alpha || 0, e.beta, e.gamma); if (quiet) { if (alley || now() - sentAt < 400) throwing(t); return; } if (stage === 'play' && t - lastTurn > (link.direct() ? 15 : 55)) { lastTurn = t; link.fast({ k: 'turn', q: q.map(v => +v.toFixed(4)) }); } });
+addEventListener('devicemotion', e => { const r = e.rotationRate; if (!r || r.alpha == null) return; moved++; if (quiet) { bowlArm.motion(now(), r); spin = spin * .6 + Math.hypot(r.alpha, r.beta, r.gamma) * .4; } const m = det.motion(now(), r); if (m) swung(m, 'motion'); if (stage === 'warm') warm(); });
 const ask = async T => { try { return typeof T !== 'undefined' && T.requestPermission ? await T.requestPermission() : 'granted'; } catch { return 'denied'; } };
 async function awake() { try { if (!wake && navigator.wakeLock) { wake = await navigator.wakeLock.request('screen'); wake.addEventListener('release', () => wake = null); } } catch { /* not allowed right now */ } }
 /* ---- starting ---- */
@@ -43,6 +43,34 @@ $('start').onclick = async () => {
 $('hand').onclick = e => { const b = e.target.closest('button'); if (!b) return; left = b.dataset.h === '1'; store('si.left', left ? '1' : '0'); det.set({ left }); hands(); };
 const hands = () => document.querySelectorAll('#hand button').forEach(b => b.setAttribute('aria-pressed', (b.dataset.h === '1') === left)); hands();
 /* ---- what the PC says ---- */
+/* ---- bowling: slide to line up, then swing. The ball leaves by itself at the bottom ---- */
+const bowlArm = throwDetector(), HALF = .527; let quiet = false, alley = null, lineX = 0, spin = 0, calm = 0, lastArm = 0, wasArm = 0, sent = null, sentAt = 0, looking = true, grab = null, lastLine = 0, lastO = 0;
+function throwing(t) {
+  const dt = lastO ? Math.min(200, t - lastO) : 16, M = throwMaths.turn, up = M(q, [0, 1, 0])[2], out = M(q, [0, 0, 1])[2]; lastO = t; looking = up > -.15 && out > .08; calm = spin < 45 ? calm + dt : 0; const late = now() - sentAt; if (alley && sent === alley.n && late > 2500) sent = null; const free = !!alley && sent !== alley.n;
+  if (free && calm > 160 && looking) { bowlArm.ready(q); arm(t, 0); return; } if (!free && late > 400) return; // that ball has gone
+  const g = bowlArm.orient(t, q); if (free) arm(t, bowlArm.arm); if (!g) return;
+  if (g.k === 'go' && free) { sent = alley.n; sentAt = now(); snd.thud(); flash(); tip(''); link.sure({ k: 'go', t: Math.round(link.pcTime(g.t)), speed: +g.speed.toFixed(2) }); }
+  if (g.k === 'throw' && now() - sentAt < 400) bowl(g); if (g.k === 'soft' && free) tip('A little faster');
+}
+const bowl = g => link.sure({ k: 'throw', x: +lineX.toFixed(3), speed: +g.speed.toFixed(2), angle: +g.angle.toFixed(4), spin: +g.spin.toFixed(3), peak: g.peak });
+function arm(t, a) { if (t - lastArm < (link.direct() ? 15 : 55) || Math.abs(a - wasArm) < 1.5) return; lastArm = t; wasArm = a; link.fast({ k: 'arm', a: Math.round(a) }); }
+const tip = s => $('tip').textContent = s;
+// The lane, seen from above: 200 units across, the ball at the bottom, the pins that still stand at the top.
+function drawLane() {
+  const w = $('lane').clientWidth || 300, h = $('lane').clientHeight || 400, k = 200 / w, H = h * k, X = m => 100 + m / HALF * 72, by = Math.min(H * .66, H - 40), P = [[0, 0], [-1, 1], [1, 1], [-2, 2], [0, 2], [2, 2], [-3, 3], [-1, 3], [1, 3], [3, 3]], col = getComputedStyle(document.documentElement).getPropertyValue('--c');
+  $('laneart').setAttribute('viewBox', `0 0 200 ${H}`); $('laneart').innerHTML = `<rect width="200" height="${H}" fill="#3a4a55"/><rect x="28" width="144" height="${H}" fill="#dcb077"/>${Array.from({ length: 8 }, (_, i) => `<rect x="${28 + i * 18}" width="9" height="${H}" fill="#d3a467"/>`).join('')}${[-2, -1, 0, 1, 2].map(i => `<path d="M${100 + i * 24} ${by - 46 + Math.abs(i) * 7}l5 13-5-4-5 4Z" fill="#7a4a22"/>`).join('')}<path id="beam" d="" stroke="#fff" stroke-opacity=".75" stroke-width="3" stroke-dasharray="7 7" stroke-linecap="round"/>${P.map(([x, r], i) => `<circle cx="${100 + x * 15}" cy="${62 - r * 15}" r="6.6" fill="${alley.pins.includes(i) ? '#fffdf6' : 'none'}" stroke="${alley.pins.includes(i) ? '#c8402b' : '#0002'}" stroke-width="2.4"/>`).join('')}<g id="dot"><circle r="17" fill="#0003" cy="3"/><circle r="17" fill="${col}" stroke="#fff" stroke-width="3"/><circle cx="-4" cy="-6" r="2.3" fill="#0008"/><circle cx="3" cy="-7" r="2.3" fill="#0008"/><circle cx="0" cy="0" r="2.6" fill="#0008"/></g>`; drawLane.at = () => { $('dot').setAttribute('transform', `translate(${X(lineX)} ${by})`); $('beam').setAttribute('d', `M${X(lineX)} ${by - 24}V78`); }; drawLane.at();
+}
+addEventListener('resize', () => alley && drawLane());
+$('lane').addEventListener('pointerdown', e => { if (grab || !alley || sent === alley.n) return; grab = { id: e.pointerId, x: e.clientX, y: e.clientY, x0: lineX, w: $('lane').clientWidth * .72, pts: [[now(), e.clientX, e.clientY]] }; });
+addEventListener('pointermove', e => { if (!grab || e.pointerId !== grab.id || !alley || spin > 90 || !looking) return; const dx = e.clientX - grab.x, dy = e.clientY - grab.y; grab.pts.push([now(), e.clientX, e.clientY]); if (!motion && (grab.up || dy < -46 && -dy > Math.abs(dx))) { grab.up = true; return; } if (Math.abs(dx) < 4) return; lineX = Math.max(-.44, Math.min(.44, grab.x0 + dx / grab.w * HALF * 2)); drawLane.at(); if (now() - lastLine > (link.direct() ? 15 : 55)) { lastLine = now(); link.fast({ k: 'line', x: +lineX.toFixed(3) }); } });
+// Without a motion sensor a flick upwards bowls. Its bend becomes the curve.
+const lift = e => { if (!grab || e.pointerId !== grab.id) return; const p = grab; grab = null; if (!alley || sent === alley.n) return; if (!p.up) { link.sure({ k: 'line', x: +lineX.toFixed(3) }); return; } const end = p.pts.at(-1), a = p.pts.find(k => end[0] - k[0] < 130) || p.pts[0], m = p.pts[p.pts.length >> 1], v = Math.hypot(end[1] - a[1], end[2] - a[2]) / Math.max(12, end[0] - a[0]), clamp = (v, a, b) => Math.max(a, Math.min(b, v)), curl = ((m[1] - p.x) * (end[2] - p.y) - (m[2] - p.y) * (end[1] - p.x)) / (Math.hypot(end[1] - p.x, end[2] - p.y) ** 2 || 1);
+  sent = alley.n; sentAt = now(); snd.thud(); tip(''); bowl({ speed: clamp(5 + v * 2.2, 5, 11), angle: clamp((end[1] - p.x) / Math.max(60, p.y - end[2]) * .06, -.05, .05), spin: clamp(-curl * 5, -1, 1), peak: 0 }); };
+addEventListener('pointerup', lift); addEventListener('pointercancel', e => { if (grab && e.pointerId === grab.id) grab = null; });
+function alleyFor(m) {
+  const was = alley; alley = m || null; $('lane').hidden = !alley; $('play').classList.toggle('lane', !!alley); if (!alley) { grab = null; return; } if (!was || was.n !== alley.n) { lineX = alley.x; sent = null; calm = 0; if (q) bowlArm.ready(q); }
+  tip(alley.tip ? motion ? 'Slide to line up,\nthen swing your arm' : 'Slide to line up,\nthen flick up' : ''); drawLane();
+}
 let picking = false; // is the choice of characters open?
 function castList(c, open) {
   $('cast').hidden = !c; if (!c) return; const kids = [], el = (t, k) => { const e = document.createElement(t); if (k) e.className = k; return e; }, face = id => { const i = el('img'); i.src = `../game/faces/${id}.png`; i.alt = ''; return i; };
@@ -50,20 +78,21 @@ function castList(c, open) {
   if (open || picking) { const g = el('div', 'all'); g.append(...CAST.map(p => { const b = el('button'), n = el('span'); n.textContent = p.name; b.append(face(p.id), n); b.disabled = c.taken.includes(p.id); b.setAttribute('aria-pressed', p.id === c.me); b.onclick = () => { picking = false; link.sure({ k: 'tap', c: 'who.' + p.id }); }; return b; })); kids.push(g); }
   $('cast').replaceChildren(...kids);
 }
-function show(text, btn, sub = '', rows, small, cast, open, guide) {
-  castList(cast, open);
+function show(text, btn, sub = '', rows, small, cast, open, guide, more = {}) {
+  castList(cast, open); $('sports').hidden = !more.sports; if (more.sports) $('sports').replaceChildren(...more.sports.map(([k, name]) => { const b = document.createElement('button'), i = document.createElement('img'); i.src = `../game/pics/${k}.jpg`; i.alt = ''; b.append(i, name); b.onclick = () => link.sure({ k: 'tap', c: 'sport.' + k }); return b; }));
+  $('rail').hidden = more.rails == null; $('rail').textContent = more.rails ? 'Rails on' : 'Rails'; $('rail').setAttribute('aria-pressed', !!more.rails); $('rail').onclick = () => link.sure({ k: 'tap', c: 'rails' }); alleyFor(more.lane);
   $('rows').replaceChildren(...(rows || []).map(([t, items]) => { const r = document.createElement('div'), s = document.createElement('span'), d = document.createElement('div'); s.textContent = t; d.append(...items.map(([k, x, on]) => { const b = document.createElement('button'); b.textContent = x; b.setAttribute('aria-pressed', !!on); b.onclick = () => link.sure({ k: 'tap', c: k }); return b; })); r.append(s, d); return r; }));
-  $('rows').hidden = !rows; $('mid').hidden = !!rows && !text; $('small').hidden = !small; $('small').textContent = small || ''; $('guide').hidden = guide == null; $('guide').textContent = guide ? 'Guide on' : 'Guide off'; $('guide').setAttribute('aria-pressed', !!guide); $('guide').onclick = () => link.sure({ k: 'tap', c: 'guide' }); $('small').onclick = () => link.sure({ k: 'tap', c: 'pause' }); $('hint').textContent = text; $('sub').textContent = sub; $('act').hidden = !btn; $('act').textContent = btn || ''; $('rep').hidden = true; }
+  $('rows').hidden = !rows; $('mid').hidden = !!more.lane || (!!rows || !!more.sports) && !text; $('small').hidden = !small; $('small').textContent = small || ''; $('guide').hidden = guide == null; $('guide').textContent = guide ? 'Guide on' : 'Guide off'; $('guide').setAttribute('aria-pressed', !!guide); $('guide').onclick = () => link.sure({ k: 'tap', c: 'guide' }); $('small').onclick = () => link.sure({ k: 'tap', c: 'pause' }); $('hint').textContent = text; $('sub').textContent = sub; $('act').hidden = !btn; $('act').textContent = btn || ''; $('rep').hidden = true; }
 function heard(m) {
   if (m.k === 'seat') { if (m.court) useCourt(m.court); const c = THEME.kits[(m.n - 1) % 4][0]; document.documentElement.style.setProperty('--c', c); $('pn').textContent = m.who && CAST_BY[m.who] ? CAST_BY[m.who].name : 'Player ' + m.n; $('pn').dataset.n = m.n; if (m.who && m.chose) store('si.who', m.who); if (m.on) det.set({ on: m.on }); }
-  if (m.k === 'hint') { det.set(m.feel || { on: 380, snap: 3.4, roll: false }); show(m.text, m.btn, m.sub || (motion ? '' : 'No motion sensor. Swipe to swing'), m.rows, m.small, m.cast, m.open, m.guide); act = m.btn ? () => { link.sure({ k: 'tap', q }); if (game) return; show('Got it'); act = null; } : null; }
-  if (m.k === 'feel') m.kind === 'miss' ? snd.miss() : snd.hit(m.kind === 'perfect');
+  if (m.k === 'hint') { quiet = !!m.quiet; det.set(m.feel || { on: 380, snap: 3.4, roll: false }); show(m.text, m.btn, m.sub || (motion || m.quiet ? '' : 'No motion sensor. Swipe to swing'), m.rows, m.small, m.cast, m.open, m.guide, m); act = m.btn ? () => { link.sure({ k: 'tap', q }); if (game) return; show('Got it'); act = null; } : null; }
+  if (m.k === 'feel') m.kind === 'turn' ? snd.turn() : m.kind === 'none' ? 0 : m.kind === 'miss' ? snd.miss() : snd.hit(m.kind === 'perfect');
   if (m.k === 'probe') { let n = m.n; const go = () => { link.sure({ k: 'probe' }); if (--n > 0) setTimeout(go, m.gap); }; go(); }
   if (m.k === 'report') { show('Test finished', 'Copy results'); $('rep').hidden = false; $('rep').value = m.text; act = async () => { let ok = true; try { await navigator.clipboard.writeText(m.text); } catch { $('rep').focus(); $('rep').select(); try { ok = document.execCommand('copy'); } catch { ok = false; } } $('act').textContent = ok ? 'Copied' : 'Press and hold the text to copy'; }; }
 }
 $('act').onclick = () => act && act();
 /* ---- swiping, when there is no motion sensor ---- */
-addEventListener('pointerdown', e => { if (stage !== 'play' || motion || e.target.closest('button,textarea')) return; swipe = { x: e.clientX, y: e.clientY, t: now() }; });
+addEventListener('pointerdown', e => { if (stage !== 'play' || motion || quiet || e.target.closest('button,textarea')) return; swipe = { x: e.clientX, y: e.clientY, t: now() }; });
 addEventListener('pointermove', e => { if (!swipe) return; const dx = e.clientX - swipe.x, dy = e.clientY - swipe.y, d = Math.hypot(dx, dy); if (d < 34) return; const t = now(), v = Math.min(1, Math.max(.2, (d / Math.max(8, t - swipe.t) - .1) / 1.1)), side = (dx < 0) !== left ? 'forehand' : 'backhand'; swipe = null; swung({ k: 'swing', t, side, power: v }, 'swipe'); swung({ k: 'peak', t, side, power: v, top: 0, before: 0, dir: +(dx / d).toFixed(2) }, 'swipe'); });
 addEventListener('pointerup', () => swipe = null); addEventListener('pointercancel', () => swipe = null); addEventListener('contextmenu', e => e.preventDefault());
 document.addEventListener('visibilitychange', () => { if (!document.hidden && link) { link.again(); awake(); snd.init(); } });

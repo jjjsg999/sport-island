@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Sports Island tennis</title>
+<title>Sports Island</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;800;900&display=swap">
 <script src="theme.js"></script>
 <style>
@@ -67,7 +67,31 @@ i.dot{width:1em;height:1em;border-radius:50%;display:inline-block;flex:none}
 #chips{position:fixed;left:2vw;bottom:2.4vh;display:flex;gap:.6em}
 #chips button{background:color-mix(in srgb,var(--panel) 88%,transparent);border-radius:1em;font-weight:800;min-height:2.2em;padding:0 1em}
 .two.playing #chips,.playing #full,.playing #prefs{display:none}
-@media(prefers-reduced-motion:reduce){.call.go,.call.hold{animation-timing-function:linear}}
+/* Picking a sport */
+#sports{position:fixed;left:3vw;bottom:9vh;right:36vw;display:grid;grid-template-columns:1fr 1fr;gap:calc(var(--u)*1.6)}
+#sports button{background:var(--panel);border-radius:calc(var(--u)*1.7);padding:calc(var(--u)*.8);box-shadow:var(--lift);text-align:left;display:grid;gap:calc(var(--u)*.7);transition:transform .15s}#sports button:hover{transform:translateY(-4px)}
+#sports img{display:block;width:100%;aspect-ratio:16/10;object-fit:cover;border-radius:calc(var(--u)*1.1)}#sports span{display:block;padding:0 .4em .3em;font-weight:500}#sports b{display:block;font-weight:900;font-size:1.9em;line-height:1.15;color:var(--call)}
+.picking #panel{align-content:start;bottom:auto}
+#back{position:fixed;left:3vw;bottom:9vh;background:var(--panel);box-shadow:var(--lift);border-radius:1.2em;font-weight:800;font-size:1.15em;min-height:2.5em;padding:0 1.2em}
+/* Bowling: one sheet for everybody, or a strip over each lane */
+#bowl{pointer-events:none}#bowlsheet{position:fixed;font-size:1.12em;left:50%;top:2.2vh;transform:translateX(-50%);display:grid;background:color-mix(in srgb,var(--shade) 82%,transparent);color:#fff;border:2.5px solid #ffffffd9;border-radius:.85em;box-shadow:var(--lift);overflow:hidden;font-weight:800}
+.line{display:grid;align-items:stretch;text-align:center}#bowlsheet .line{grid-template-columns:2.7em 6.2em repeat(var(--n),2.75em) 3.4em;align-items:center}#bowlsheet .line+.line{border-top:1.5px solid #ffffff38}
+#bowlsheet .line.go{background:color-mix(in srgb,var(--accent) 72%,transparent)}#bowlsheet .face{width:2.1em;height:2.1em;margin:.18em .3em}#bowl .face{border-radius:50%;object-fit:cover;display:block}
+#bowl u{text-decoration:none;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#bowl em{font-style:normal;font-weight:900;font-variant-numeric:tabular-nums}#bowlsheet em{font-size:1.35em}
+#bowl .line div{border-left:1.5px solid #ffffff2e;line-height:1.2;padding:.12em 0}#bowl .line div.on{background:#ffffff33}#bowl .line b{display:block;font-size:.86em;min-height:1.2em;letter-spacing:.05em}#bowl .line i{display:block;font-style:normal;min-height:1.2em;font-variant-numeric:tabular-nums}
+#bowlcols{position:fixed;inset:0;display:grid;grid-auto-flow:column;grid-auto-columns:1fr}.col{position:relative;container-type:inline-size;overflow:hidden}.col+.col{border-left:6px solid var(--panel)}
+.strip{position:absolute;left:2cqw;right:2cqw;top:2.2vh;background:color-mix(in srgb,var(--shade) 82%,transparent);color:#fff;border:2.5px solid #ffffffd9;border-radius:14px;overflow:hidden;font-weight:800;box-shadow:var(--lift)}
+.strip .head{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:.5em;padding:.2em .6em .2em .25em;font-size:clamp(16px,6cqw,30px)}.strip .face{width:1.7em;height:1.7em}.strip .head em{font-size:1.25em}
+.strip .line{grid-template-columns:repeat(var(--n),1fr);border-top:1.5px solid #ffffff38;font-size:clamp(10px,3.7cqw,19px)}.strip .line div:first-child{border-left:0!important}
+.word{position:absolute;left:0;right:0;top:27vh;text-align:center;font-size:min(calc(var(--u)*8.4),19cqw)}.word.best{color:var(--best)}.word.go{animation:land 2.6s both}.word:empty{display:none}
+@keyframes land{0%{transform:scale(.4);opacity:0}9%{transform:scale(1.13);opacity:1}15%,100%{transform:none;opacity:1}}
+/* For a strike or a spare the picture turns to the bowler's face, so the word makes room */
+.word.best.go{animation:landlow 2.7s both}@keyframes landlow{0%{transform:scale(.4);opacity:0;top:27vh}8%{transform:scale(1.13);opacity:1}13%{transform:none}31%{top:27vh}36%,100%{top:69vh;opacity:1;transform:none}}
+.less.low{animation:lesslow 2.7s both}@keyframes lesslow{0%,31%{top:calc(27vh + var(--u)*10)}36%,100%{top:calc(69vh + var(--u)*10)}}
+.less{position:absolute;left:50%;transform:translateX(-50%);top:calc(27vh + var(--u)*10);background:var(--panel);border-radius:1em;padding:.3em 1em;font-weight:800;font-size:1.25em;white-space:nowrap;box-shadow:var(--lift)}
+#bowlturn{position:fixed;left:3vw;bottom:5vh;display:flex;align-items:center;gap:.6em;background:var(--panel);border-radius:3em;padding:.35em 1.4em .35em .4em;font-weight:900;font-size:calc(var(--u)*2.7);color:var(--ink);box-shadow:var(--lift)}#bowlturn .face{width:2em;height:2em}#bowlturn.go{animation:slide 2.4s both}
+@keyframes slide{0%{transform:translateX(-30vw);opacity:0}12%{transform:none;opacity:1}84%{transform:none;opacity:1}100%{transform:translateX(-6vw);opacity:0}}
+@media(prefers-reduced-motion:reduce){.word.go,.word.best.go,.less.low,#bowlturn.go{animation:none}.call.go,.call.hold{animation-timing-function:linear}}
 </style>
 </head>
 <body>
@@ -77,6 +101,8 @@ i.dot{width:1em;height:1em;border-radius:50%;display:inline-block;flex:none}
 <div id="split" hidden></div>
 <div id="score" hidden><div><span class="dots"></span><u></u><em></em><b></b></div><div><span class="dots"></span><u></u><em></em><b></b></div></div>
 <div id="rally" hidden></div>
+<div id="bowl" hidden><div id="bowlcols"></div><div id="bowlsheet"></div><div id="bowlturn" hidden></div></div>
+<div id="sports" hidden></div><button id="back" hidden>Change sport</button>
 <div id="warm" hidden><h2 class="out">Warm-up</h2><p></p></div>
 <div id="logo"><h1 class="out">Sports Island</h1><p id="line">Loading the harbourfront…</p></div>
 <div id="panel" hidden>
