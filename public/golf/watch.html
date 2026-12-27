@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<title>Golf: watch the three holes</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;800;900&display=swap">
+<style>
+:root{color-scheme:light;--call:#1f7a3a;--ink:#14361f;--panel:#fdfdf8;--soft:#e4efdd;--shade:#0f2b17;--best:#ec7a12;--u:clamp(12px,1.55vmin,22px);--safe-t:env(safe-area-inset-top);--safe-b:env(safe-area-inset-bottom)}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}html,body{height:100%;overscroll-behavior:none}
+body{margin:0;background:#bfe0e8;color:var(--ink);font:800 var(--u)/1.25 "M PLUS Rounded 1c",ui-rounded,"SF Pro Rounded",system-ui,sans-serif;overflow:hidden;-webkit-user-select:none;user-select:none}
+button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulation}[hidden]{display:none!important}#stage{position:fixed;inset:0;width:100%;height:100%;display:block}
+.edge{font-weight:900;color:var(--call);line-height:1.05;letter-spacing:.005em;-webkit-text-stroke:.22em #fff;paint-order:stroke fill;stroke-linejoin:round;filter:drop-shadow(0 .05em .06em color-mix(in srgb,var(--shade) 50%,transparent))}
+.card{background:color-mix(in srgb,var(--panel) 95%,transparent);border-radius:1.3em;box-shadow:0 .25em .9em #0f2b1730}
+#who{position:fixed;left:1.6em;top:max(1.5em,var(--safe-t));display:flex;align-items:stretch;overflow:hidden}#who i{width:.7em;background:var(--kit,#e2552f)}#who div{padding:.65em 1.2em .75em .95em}#who b{display:block;font-size:1.55em;font-weight:900;line-height:1.1}#who span{display:block;white-space:nowrap}
+#map{position:fixed;right:1.6em;top:max(1.5em,var(--safe-t));padding:.7em .7em .8em;text-align:center}#map canvas{display:block;height:min(38vh,22em);border-radius:.8em;margin:auto}#wind{display:flex;align-items:center;justify-content:center;gap:.5em;margin-top:.6em;font-size:1.05em}#wind svg{width:1.7em;height:1.7em}
+#club{position:fixed;right:1.6em;bottom:max(1.6em,calc(var(--safe-b) + 1em));padding:.7em 1.3em .85em;display:grid;grid-template-columns:auto auto;gap:.1em 2.2em;align-items:end}#club small{font-size:.86em;font-weight:800;opacity:.72;display:block}#club b{font-size:1.7em;font-weight:900;line-height:1.12;white-space:nowrap}#club u{grid-column:1/-1;height:.75em;border-radius:1em;background:var(--soft);display:block;position:relative;overflow:hidden;margin-top:.45em;text-decoration:none}#club u i{position:absolute;inset:0 auto 0 0;width:calc(var(--p,0)*100%);border-radius:1em;background:linear-gradient(90deg,#57c26a,#f0c832 70%,#ef5a34);background-size:calc(100%/max(var(--p,1),.01)) 100%}
+#far{position:fixed;left:50%;transform:translateX(-50%);bottom:max(1.5em,calc(var(--safe-b) + 1em));font-size:calc(var(--u)*3.6);white-space:nowrap}#far small{font-size:.5em}
+#say{position:fixed;left:4%;right:4%;top:20%;text-align:center;font-size:calc(var(--u)*5);opacity:0;transform:scale(.8);transition:opacity .16s,transform .28s cubic-bezier(.2,1.6,.4,1);pointer-events:none}#say.on{opacity:1;transform:none}#say.high{top:6%}#say small{display:block;font-size:.42em;margin-top:.2em;color:var(--ink)}
+#title{position:fixed;left:0;right:0;bottom:15%;text-align:center;font-size:calc(var(--u)*5.6);opacity:0;transition:opacity .4s;pointer-events:none}#title.on{opacity:1}#title small{display:block;font-size:.38em;margin-top:.25em;color:var(--ink)}
+#bar{position:fixed;left:50%;transform:translateX(-50%);bottom:max(.8em,calc(var(--safe-b) + .4em));display:flex;gap:.4em;padding:.4em;font-size:15px;max-width:calc(100vw - 16px)}#bar button{min-height:46px;padding:0 .8em;border-radius:1em;background:none;font-weight:800;white-space:nowrap}#bar button[aria-pressed=true]{background:var(--ink);color:#fff}
+@media(orientation:portrait){#club{right:auto!important;left:50%;transform:translateX(-50%)}}.touch #club,.touch #far{bottom:calc(var(--safe-b) + 82px)}#load{position:fixed;inset:0;display:grid;place-content:center;background:#1f5c38;color:#fff;font-size:20px;font-weight:900;text-align:center;padding:20px;transition:opacity .4s}#load.off{opacity:0;pointer-events:none}
+@media(orientation:portrait){:root{--u:clamp(12px,3.3vmin,20px)}#say{top:38%;font-size:calc(var(--u)*3.6)}#say.high{top:64%}#title{font-size:calc(var(--u)*3.4);bottom:20%}#title small{font-size:.48em}#map canvas{height:min(25vh,15em)}#who,#map{margin:0}#who{left:.9em}#map{right:.9em}}
+</style>
+</head>
+<body>
+<canvas id="stage"></canvas>
+<div id="who" class="card" hidden><i></i><div><b></b><span></span><span></span></div></div>
+<div id="map" class="card" hidden><canvas></canvas><div id="wind"><svg viewBox="-12 -12 24 24" aria-hidden="true"><path d="M0-10 7 2H2.6v8h-5.2V2H-7Z" fill="#1f7a3a"/></svg><span></span></div></div>
+<div id="club" class="card" hidden><div><small>Club</small><b></b></div><div><small>To the hole</small><b></b></div><u><i></i></u></div>
+<div id="far" class="edge" hidden></div>
+<div id="say" class="edge" role="status"></div>
+<div id="title" class="edge"></div>
+<div id="bar" class="card"><button data-h="0">Cove</button><button data-h="1">Valley</button><button data-h="2">Peak</button><button id="slow">Slow swing</button><button id="who2">Player</button></div>
+<div id="load">Growing the grass…</div>
+<script>addEventListener('error', e => { const m = document.getElementById('load'), w = e.message || (e.target && e.target.src ? 'missing ' + e.target.src.split('/').pop() : ''); if (w) { m.classList.remove('off'); m.textContent = /webgl/i.test(w) ? 'This browser can’t draw 3D.' : 'Problem: ' + w; } }, true);</script>
+<script src="../vendor/three.min.js"></script><script src="../game/theme.js"></script><script src="../game/cast.js"></script><script src="../game/people.js"></script><script src="flight.js"></script><script src="holes.js"></script><script src="brain.js"></script><script src="golfer.js"></script><script src="course.js"></script><script src="watch.js"></script>
+</body>
+</html>
