@@ -32,6 +32,7 @@ h1,h2{margin:0;text-align:center}h1{font-size:46px}h2{font-size:42px}
 .plain{background:var(--panel);font-weight:800;min-height:52px;border-radius:26px}
 .seg{display:flex;background:var(--panel);border-radius:20px;padding:5px;gap:4px}.seg button{flex:1;min-height:46px;border-radius:16px;background:none;font-weight:800;font-size:16px;padding:0 4px}.seg button[aria-pressed=true]{background:var(--ink);color:#fff}
 #msg{color:#fff;font-weight:800;text-align:center;min-height:1.4em;text-shadow:0 1px 4px #0008}
+.row{display:grid;grid-template-columns:1fr auto auto;gap:6px;align-items:center;background:var(--panel);border-radius:18px;padding:8px 8px 8px 14px;border:3px solid transparent}.row.on{border-color:var(--accent)}.row b{display:block;font-weight:900;font-size:17px;line-height:1.2}.row span{font-size:14px;line-height:1.25;display:block}.row button{min-height:46px;border-radius:14px;background:var(--soft);font-weight:800;font-size:15px;padding:0 12px}.row .hear{background:var(--accent);color:#fff}
 textarea{width:100%;height:26vh;border:0;border-radius:16px;padding:12px;font:12px/1.45 ui-monospace,Menlo,monospace;color:var(--ink);background:var(--panel);-webkit-user-select:text;user-select:text;touch-action:auto}
 @media(orientation:landscape){#hint{top:calc(var(--top) + 118px)}#say{font-size:min(9vw,72px)}#more{top:calc(var(--top) + 114px + min(10vw,80px))}.sheet>div{max-width:560px}}
 @media(prefers-reduced-motion:reduce){#say.go{animation:none}}
@@ -39,14 +40,20 @@ textarea{width:100%;height:26vh;border:0;border-radius:16px;padding:12px;font:12
 </head>
 <body>
 <canvas id="stage"></canvas>
-<div id="top" hidden><div id="score"></div><div id="bar"><button id="place"></button><button id="rails"></button><button id="results">Results</button></div></div>
+<div id="top" hidden><div id="score"></div><div id="bar"><button id="place"></button><button id="rails"></button><button id="sounds">Sound</button><button id="results">Results</button></div></div>
 <div id="hint" hidden><span></span></div><div id="say" class="edge" role="status"></div><div id="more" hidden><span></span></div>
 <section class="sheet" id="hello"><div>
   <h1 class="edge">Bowling</h1>
   <div class="card"><ol><li>Slide your finger to line up the ball.</li><li>Hold the phone tightly. Swing your arm back, then forward, like a bowler.</li><li>The ball leaves by itself at the bottom. Listen for it.</li><li>Look at the phone and watch the pins.</li></ol></div>
   <div class="card"><p>Clear an arm's length all round. Turn the sound up, and lock the screen upright.</p></div>
   <div class="seg" id="hand" role="group" aria-label="Bowling hand"><button data-h="0" aria-pressed="true">Right hand</button><button data-h="1" aria-pressed="false">Left hand</button></div>
-  <button class="big" id="start" disabled>Loading…</button><div id="msg" role="status"></div>
+  <button class="big" id="start" disabled>Loading…</button><button class="plain" id="listen">Compare the pin sounds</button><div id="msg" role="status"></div>
+</div></section>
+<section class="sheet" id="tune" hidden><div>
+  <h2 class="edge">Pin sounds</h2>
+  <div class="card"><p>Tap to hear each one. The last one you tap is used when you bowl.</p></div>
+  <div id="list" style="display:grid;gap:8px"></div>
+  <button class="big" id="tuned">Use this sound</button>
 </div></section>
 <section class="sheet" id="end" hidden><div>
   <h2 class="edge" id="total"></h2>
@@ -55,6 +62,6 @@ textarea{width:100%;height:26vh;border:0;border-radius:16px;padding:12px;font:12
   <button class="plain" id="back">Keep bowling</button>
 </div></section>
 <script>globalThis.BARE = true; addEventListener('error', e => { const m = document.getElementById('msg'), w = e.message || (e.target && e.target.src ? 'missing ' + e.target.src.split('/').pop() : ''); if (w) m.textContent = /webgl/i.test(w) ? 'This browser can’t draw 3D.' : 'Problem: ' + w; }, true);</script>
-<script src="../vendor/three.min.js"></script><script src="../game/theme.js"></script><script src="../game/world.js"></script><script src="../swing/detect.js"></script><script src="pins.js"></script><script src="throw.js"></script><script src="alley.js"></script><script src="solo.js"></script>
+<script src="../vendor/three.min.js"></script><script src="../game/theme.js"></script><script src="../game/world.js"></script><script src="../swing/detect.js"></script><script src="pins.js"></script><script src="throw.js"></script><script src="alley.js"></script><script src="sound.js"></script><script src="solo.js"></script>
 </body>
 </html>

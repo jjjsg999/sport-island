@@ -37,7 +37,7 @@ function pinShapes() {
 }
 
 // Rolls one ball. pins: what stands now, as [{ i, x, z }], or nothing for a fresh ten.
-// Returns { t, path, frames, ball, from, down, left, gutter, hits, bumps }. frames holds 7 numbers a pin (place and turn) for every picture from 'from' seconds on.
+// Returns { t, path, frames, ball, from, down, left, gutter, hits, bumps }. hits: every knock, as [seconds, how hard, against what, which pin, where across the lane]. frames holds 7 numbers a pin (place and turn) for every picture from 'from' seconds on.
 function roll(o, pins = SPOTS.map((s, i) => ({ i, ...s }))) {
   const way = lane(o), from = way.path.length, W = new R3.World({ x: 0, y: -G, z: 0 }); W.timestep = 1 / HZ; W.numSolverIterations = 6;
   const wall = (x, y, z, hx, hy, hz, e, f) => W.createCollider(R3.ColliderDesc.cuboid(hx, hy, hz).setTranslation(x, y, z).setRestitution(e).setFriction(f));
@@ -49,9 +49,9 @@ function roll(o, pins = SPOTS.map((s, i) => ({ i, ...s }))) {
   const frames = [], ball = [], hits = [], was = body.map(() => 0); let quiet = 0, steps = 0;
   if (!way.gutter) for (; steps < HZ * 5.2; steps++) {
     if (steps % KEEP === 0) {
-      const f = new Float32Array(body.length * 7), b = B.translation(), c = B.rotation(); let moving = 0, hit = 0; ball.push([b.x, b.y, b.z, c.x, c.y, c.z, c.w]);
-      body.forEach((q, i) => { const a = q.translation(), r = q.rotation(), v = q.linvel(), s = hypot(v.x, v.y, v.z); f.set([a.x, a.y, a.z, r.x, r.y, r.z, r.w], i * 7); if (abs(s - was[i]) > .45) hit = max(hit, abs(s - was[i])); was[i] = s; const w = q.angvel(); if (a.y > -.2 && s + hypot(w.x, w.y, w.z) * .1 > .06) moving++; });
-      if (hit) hits.push([steps / HZ, hit]); frames.push(f); quiet = moving || steps < HZ * .8 ? 0 : quiet + 1; if (quiet > 16) break;
+      const f = new Float32Array(body.length * 7), b = B.translation(), c = B.rotation(); let moving = 0; ball.push([b.x, b.y, b.z, c.x, c.y, c.z, c.w]);
+      body.forEach((q, i) => { const a = q.translation(), r = q.rotation(), v = q.linvel(), s = hypot(v.x, v.y, v.z); f.set([a.x, a.y, a.z, r.x, r.y, r.z, r.w], i * 7); const dv = abs(s - was[i]); if (dv > .32) hits.push([steps / HZ, dv, hypot(a.x - b.x, a.z - b.z) < RB + .085 && b.y > 0 ? 'ball' : a.y < -.08 ? 'pit' : abs(a.x) > HALF + GUT - .12 || a.z < -(deck + .98) ? 'wall' : 'pin', pins[i].i, a.x]); was[i] = s; const w = q.angvel(); if (a.y > -.2 && s + hypot(w.x, w.y, w.z) * .1 > .06) moving++; });
+      frames.push(f); quiet = moving || steps < HZ * .8 ? 0 : quiet + 1; if (quiet > 16) break;
     }
     W.step();
   }

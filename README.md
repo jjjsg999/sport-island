@@ -8,14 +8,14 @@ Tennis comes first, then bowling, swordplay and golf, all set in Hong Kong.
 | `src/worker.js` | The room. It passes messages between the PC and the phones |
 | `public/swing/` | The arm-swing test and phone controller |
 | `public/game/` | The game on the big screen: `tennis.js` holds the rules, `theme.js` the colours, `world.js` the harbourfront, `people.js` the players, `show.js` the drawing, `main.js` everything else |
-| `public/bowl/` | Bowling, so far a throw test on one phone: `pins.js` rolls the ball and knocks down the pins, `throw.js` reads the arm, `alley.js` draws the three places, `solo.js` runs the test |
+| `public/bowl/` | Bowling, so far a throw test on one phone: `pins.js` rolls the ball and knocks down the pins, `throw.js` reads the arm, `alley.js` draws the three places, `sound.js` makes the pins, the ball and the echo, `solo.js` runs the test |
 | `public/vendor/` | Three.js for drawing and Rapier for the pins |
 | `docs/swing-message.md` | The messages that both halves agree on |
 | `docs/aiming.md` | How aiming works, version by version, and how to go back |
 
 Every colour is in `public/game/theme.js`, one set for each court: Garden Lawn and Blue Hard Court. `node tools/looks.cjs <folder>` takes pictures of both.
 
-`node tools/alley.cjs <folder>` takes pictures of the bowling places.
+`node tools/alley.cjs <folder>` takes pictures of the bowling places, and `node tools/crash.cjs <folder>` saves the pin sounds as files.
 
 The players come from `public/game/cast.js`. After changing it, run `node tools/faces.cjs` to redraw the portraits.
 
