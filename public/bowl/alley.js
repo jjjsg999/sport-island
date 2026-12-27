@@ -34,7 +34,9 @@ const arrowFor = live => { const s = new T.Shape(); s.moveTo(0, .34); s.lineTo(.
 const beam = paint(32, 512, (c, w, h) => { const q = c.createLinearGradient(0, 0, 0, h); q.addColorStop(0, 'rgba(255,255,255,.9)'); q.addColorStop(.85, 'rgba(255,255,255,.55)'); q.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = q; for (let y = 0; y < h; y += 16) c.fillRect(8, y, 16, 10); });
 // Everything one bowler needs: a ball, ten pins, the arrows in front of the ball, the line it would take, and side rails.
 function makeLane() { const g = new T.Group(), f = new T.Group(); live.add(g); flip.add(f); const m = new T.MeshPhongMaterial({ shininess: 120, specular: 0x8c8c8c }), L = { g, f, m, tint: null, ball: add(g, ballG, m), ballF: add(f, ballG, m), pins: SPOTS.map(() => add(g, box, pinM)), pinsF: SPOTS.map(() => add(f, box, pinM)), arrow: arrowFor(g), rails: new T.Group(), railsOn: false }; L.ball.castShadow = true; for (const p of L.pins) { p.castShadow = true; p.receiveShadow = true; } g.add(L.rails);
-  L.line = add(g, new T.PlaneGeometry(.1, HEAD - 1.2), new T.MeshBasicMaterial({ map: beam, transparent: true, depthWrite: false, toneMapped: false }), 0, .013, -HEAD / 2 - .2); L.line.rotation.x = -PI / 2; L.line.visible = L.arrow.visible = false; return L; }
+  L.line = add(g, new T.PlaneGeometry(.1, HEAD - 1.2), new T.MeshBasicMaterial({ map: beam, transparent: true, depthWrite: false, toneMapped: false }), 0, .013, -HEAD / 2 - .2); L.line.rotation.x = -PI / 2; L.line.visible = L.arrow.visible = false;
+  // The pointer that hangs over the pins: where a straight ball would arrive.
+  const tri = (s, color, z) => { const h = new T.Shape(); h.moveTo(0, -.15 * s); h.lineTo(.12 * s, .07 * s); h.lineTo(-.12 * s, .07 * s); h.closePath(); const o = new T.Mesh(new T.ShapeGeometry(h), new T.MeshBasicMaterial({ color, toneMapped: false, depthTest: false, transparent: true })); o.renderOrder = 20 + z; return o; }; L.goal = new T.Group(); L.goal.add(tri(2.3, 0x24313c, 0), L.goalIn = tri(1.6, 0xffffff, 1)); L.goal.visible = false; g.add(L.goal); return L; }
 const used = [makeLane()], WHERE = [[0], [0], [0, 1], [-1, 0, 1], [-2, -1, 0, 1]]; let now = [0];
 const key = new T.DirectionalLight(0xffffff, 1.5), fill = new T.HemisphereLight(0xffffff, 0x888888, 1), deckL = new T.PointLight(0xffffff, 6, 4.2, 1.6); key.castShadow = true; key.shadow.mapSize.set(1024, 1024); Object.assign(key.shadow.camera, { left: -1.9, right: 1.9, top: 2.6, bottom: -2.6, near: 1, far: 16 }); key.shadow.bias = -.0008; key.shadow.normalBias = .01; deckL.position.set(0, .95, -HEAD + 1); const lights = new T.Group(); lights.add(key, key.target, fill, deckL); scene.add(lights);
 
@@ -149,9 +151,13 @@ root.ALLEY = {
   // place: [x, y, z] and turn [x, y, z, w]
   setBall(p, q, k = 0) { const { ball, ballF } = used[k]; ball.visible = ballF.visible = !!p; if (!p) return; ball.position.set(...p); if (q) ball.quaternion.set(...q); ballF.position.copy(ball.position); ballF.quaternion.copy(ball.quaternion); },
   setPin(i, p, q, k = 0) { const a = used[k].pins[i], b = used[k].pinsF[i]; a.visible = b.visible = !!p; if (!p) return; a.position.set(...p); q ? a.quaternion.set(...q) : a.quaternion.identity(); b.position.copy(a.position); b.quaternion.copy(a.quaternion); },
-  // turn: which way the player's body aims, in radians to the right. The arrows show it larger than it is, because one degree is a lot at the far end; the line shows it as it is.
-  aim(on, x, t, k = 0, turn = 0) { const { arrow } = used[k]; arrow.visible = on; if (on) { arrow.position.x = x; arrow.rotation.y = -turn * 9; arrow.children.forEach((o, i) => o.material.opacity = .25 + .6 * max(0, sin(t * 4 - i * .9))); } },
+  // turn: which way the player's body aims, in radians to the right. Everything here shows it exactly as it is: the arrows once turned nine times too far, and people aimed by them and missed.
+  aim(on, x, t, k = 0, turn = 0) { const { arrow } = used[k]; arrow.visible = on; if (on) { arrow.position.x = x; arrow.rotation.y = -turn; arrow.children.forEach((o, i) => o.material.opacity = .25 + .6 * max(0, sin(t * 4 - i * .9))); } },
   line(solid, x, k = 0, turn = 0) { const { line } = used[k]; line.visible = solid > 0; line.position.x = x - turn * line.position.z; line.rotation.z = -turn; line.material.opacity = solid; },
+  // Where a straight ball would arrive. Orange when that is the gutter.
+  goal(on, x, t = 0, k = 0, turn = 0) { const { goal, goalIn } = used[k]; goal.visible = used[k].goalOn = on; if (!on) return; const to = x + Math.tan(turn) * HEAD, out = abs(to) > HALF; goal.position.set(max(-HALF - .13, min(HALF + .13, to)), .74 + sin(t * 5) * .03, -HEAD + .2); goalIn.material.color.setHex(out ? 0xff8a3c : 0xffffff); },
+  // Side by side, each picture shows only its own player's pointer.
+  only(k) { used.forEach((L, i) => L.goal.visible = !!L.goalOn && i === k); },
   // The lamps that follow the ball, for whoever's picture is drawn next.
   light(focus, k = 0) { const X = this.x(k); key.position.set(X + P[id].key[2][0] * .55, P[id].key[2][1], focus + P[id].key[2][2]); key.target.position.set(X, 0, focus - .6); deckL.position.x = X; },
   step(t, dt, focus) { if (focus != null) this.light(focus); if (at.fans) at.fans.forEach((f, i) => f.rotation.y = t * (2.4 + i * .2)); if (id === 'roof') WORLD.step(t, dt); }

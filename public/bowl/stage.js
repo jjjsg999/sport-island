@@ -31,7 +31,7 @@ const S = root.BOWLSTAGE = {
       lane(w, p, t, dt, f, X);
     });
     const W = innerWidth, Hh = innerHeight, vw = W / cols; rd.autoClear = false; rd.setScissorTest(cols > 1); rd.toneMappingExposure = (root.EXPOSURE || 1) * .92; for (let k = 0; k < cols; k++) {
-      const c = cams[k], w = cols > 1 ? who[k] : who[M.turn], p = M.players[cols > 1 ? k : M.turn], X = ALLEY.x(k); shoot(c, w, p, vw / Hh, dt, f, X, t); ALLEY.light(max(w.focus, -H), k); rd.shadowMap.needsUpdate = true;
+      const c = cams[k], w = cols > 1 ? who[k] : who[M.turn], p = M.players[cols > 1 ? k : M.turn], X = ALLEY.x(k); shoot(c, w, p, vw / Hh, dt, f, X, t); ALLEY.light(max(w.focus, -H), k); ALLEY.only(k); rd.shadowMap.needsUpdate = true;
       if (f.menu && f.shift) c.c.setViewOffset(W, Hh, W * f.shift / 2, 0, W, Hh); else c.c.clearViewOffset(); c.c.updateProjectionMatrix(); if (cols > 1) { rd.setViewport(k * vw, 0, vw, Hh); rd.setScissor(k * vw, 0, vw, Hh); } else rd.setViewport(0, 0, W, Hh); rd.clear(); rd.render(sc, c.c);
     }
   }
@@ -43,7 +43,7 @@ function lane(w, p, t, dt, f, X) {
   b.step(dt, t, { doing: aiming ? p.arm < -8 || p.swing >= 0 ? 'swing' : 'aim' : 'gone', arm: p.arm, mood: done ? !M.over || score(p) === M.best ? 'win' : '' : p.state === 'show' ? w.mood : '', face: 0, look: aiming ? 0 : b.side * -.1 }, { x: X + (aiming || p.state === 'roll' || p.state === 'show' ? p.x : 0) });
   if (aiming || !p.way) { stand(w.k, p.standing || full(), (1 - w.rack) ** 2 * .55); b.palm(tmp); w.ball.set(tmp.x - X, tmp.y, tmp.z); ALLEY.setBall(done ? null : [w.ball.x, w.ball.y, w.ball.z], [0, 0, 0, 1], w.k); w.focus = .2; }
   else roll(w, p);
-  ALLEY.aim(aiming && p.human && !done && p.arm > -8, p.x, t, w.k, p.turn); ALLEY.line(aiming && p.human ? f.guide(p) : 0, p.x, w.k, p.turn);
+  ALLEY.aim(aiming && p.human && !done && p.arm > -8, p.x, t, w.k, p.turn); ALLEY.line(aiming && p.human ? f.guide(p) : 0, p.x, w.k, p.turn); ALLEY.goal(aiming && p.human && !done && (f.guide(p) > 0 || abs(p.turn) > .003), p.x, t, w.k, p.turn);
 }
 const LINEZ = .5, score = p => p.total;
 function stand(k, list, drop = 0) { for (let i = 0; i < 10; i++) { const q = list.find(p => p.i === i); ALLEY.setPin(i, q ? [q.x, MID + drop, q.z] : null, null, k); } }
