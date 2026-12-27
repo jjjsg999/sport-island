@@ -9,7 +9,8 @@ const mul = (a, b) => [a[3] * b[0] + a[0] * b[3] + a[1] * b[2] - a[2] * b[1], a[
 // home: for this many milliseconds after a cut, a weaker movement the other way is only the arm coming back. same: how strong it must be to count after all.
 // lean: 1 for a right arm, -1 for a left one, 0 for none. A sideways slash is really an arc: a right arm's drops towards the right by nearly 30 degrees, and its slanted cuts come out steeper. Measured with real slashes on an iPhone; tests/cut.test.cjs has the numbers.
 const FEEL = { start: 110, least: 330, sure: 430, sharp: 3000, arc: 28, past: .88, home: 520, same: .85, lean: 0 };
-const straighten = (a, lean) => { if (!lean) return a; const b = (lean < 0 ? 180 - a : a) * D, c = b / D + 12 + 14 * Math.cos(2 * b) - 12 * Math.sin(2 * b); return round(wrap(lean < 0 ? 180 - c : c)); };
+// .6: the full tilt fits the one arm it was measured on; at this strength an arm that doesn't tilt is still read within about 16 degrees.
+const straighten = (a, lean) => { if (!lean) return a; const b = (lean < 0 ? 180 - a : a) * D, c = b / D + .6 * (12 + 14 * Math.cos(2 * b) - 12 * Math.sin(2 * b)); return round(wrap(lean < 0 ? 180 - c : c)); };
 const WAYS = ['right', 'up-right', 'up', 'up-left', 'left', 'down-left', 'down', 'down-right'], wrap = a => ((a + 180) % 360 + 360) % 360 - 180;
 
 root.swordReader = function (o = {}) {
