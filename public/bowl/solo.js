@@ -18,7 +18,7 @@ function view(z, dt, snap) {
 let shake = 0;
 
 /* ---- sound ---- */
-let ac = null, nb = null, lane = null, tone = store('sb.sound') || 'real'; const out = () => lane ? lane.near : ac.destination;
+let ac = null, nb = null, lane = null, tone = store('sb.sound') || 'heavy'; const out = () => lane ? lane.near : ac.destination;
 const snd = {
   init() { try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch { /* older phones */ } try { ac ||= new (window.AudioContext || webkitAudioContext)(); ac.resume(); if (!nb) { nb = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate); const d = nb.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = R() * 2 - 1; } this.pick(tone); } catch { ac = null; } },
   pick(id) { tone = LANESOUND.STYLES[id] ? id : 'real'; store('sb.sound', tone); if (ac && (!lane || lane.id !== tone)) { if (lane) lane.close(); lane = LANESOUND.make(ac, tone); } },

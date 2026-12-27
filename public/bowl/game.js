@@ -3,7 +3,7 @@
 globalThis.BOWLGAME = function (host) {
 'use strict';
 const { $, opt, seats, here, lead, tell, feel, snd, lookOf, guided, save, load } = host, { min, max, abs, round } = Math, clamp = (v, a, b) => max(a, min(b, v)), el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
-const B = opt.bowl = { how: 'turns', frames: 10, place: 'roof', sound: 'real', alone: 1, party: 0, ...opt.bowl }, rails = load('si.rails', {}), bests = load('si.bests', {}), CPUS = ['kai', 'mei', 'bruno'], COATS = { kai: '#46586b', mei: '#e77fa8', bruno: '#3a9a55' };
+const B = opt.bowl = { how: 'turns', frames: 10, place: 'roof', sound: 'heavy', alone: 1, party: 0, ...opt.bowl }, rails = load('si.rails', {}), bests = load('si.bests', {}), CPUS = ['kai', 'mei', 'bruno'], COATS = { kai: '#46586b', mei: '#e77fa8', bruno: '#3a9a55' };
 let M = null, map = [], demo = true, lane = null, laneFor = null, timer = 0; const key = { left: 0, right: 0, down: 0, up: 0 };
 
 /* ---- sound: pins and rolling from sound.js, everything else shared with tennis ---- */
