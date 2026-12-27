@@ -25,7 +25,7 @@ Messages that matter carry `i`, a number that counts up, and `s`, the time they 
 | `{k:"swing", t, power, side, source}` | The moment a swing clearly starts. Sent once per swing, straight away |
 | `{k:"peak", t, power, side, top, before, way, dir}` | Follows each swing, once it is past top speed. Refines, never triggers. `way` is where the top of the phone pointed in the middle of the swing. `top` and `before` are the swing's and the take-back's speeds in degrees a second |
 | `{k:"turn", q:[x,y,z,w]}` | Phone's orientation, up to 60 times a second directly or 18 through the room, for the live racket |
-| `{k:"tap", q, c}` | A button was pressed. `c` names it when there are several |
+| `{k:"tap", q, c}` | A button was pressed. `c` names it when there are several. `guide` turns this player's guide on the court on or off |
 | `{k:"rtc", d}` | Setting up the direct link |
 
 - `t`: ms on the **PC's** clock (`performance.now()` of the PC page), worked out from the clock checks. This is when the swing happened, not when the message arrived.
@@ -45,7 +45,7 @@ The PC decides what a swing means. While a player is serving, the first swing to
 |---|---|
 | `{k:"seat", n, who, on}` | You are player `n`, 1 to 4, playing as `who` from `public/game/cast.js`. `on` is how fast a swing must be, in degrees a second. `court` is the court on the TV, `lawn` or `hard`, so the phone can match its colours |
 | `{k:"pong", p, t}` | Answer to a ping: the phone's `p` back, and the PC's time `t` |
-| `{k:"hint", text, btn, sub, rows, small}` | Short line to show, such as "Your serve", with a button if `btn` is given, rows of choices `[[title, [[id, label, on], ...]], ...]`, characters to pick from `cast: {me, taken}`, how easily to notice a swing `feel: {on, snap}`, and a small corner button |
+| `{k:"hint", text, btn, sub, rows, small}` | Short line to show, such as "Your serve", with a button if `btn` is given, rows of choices `[[title, [[id, label, on], ...]], ...]`, characters to pick from `cast: {me, taken}`, how easily to notice a swing `feel: {on, snap}`, and a small corner button. `guide`: true or false shows the switch for the guide on the court, and how it stands now |
 | `{k:"probe", n, gap}`, `{k:"report", text}` | Used by the swing test only |
 | `{k:"feel", kind}` | `"hit"`, `"perfect"` or `"miss"`. The phone plays the sound |
 | `{k:"rtc", d}` | Setting up the direct link |

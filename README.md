@@ -9,6 +9,7 @@ Tennis comes first, then bowling, golf and swordplay, all set in Hong Kong.
 | `public/swing/` | The arm-swing test and phone controller |
 | `public/game/` | The game on the big screen: `tennis.js` holds the rules, `theme.js` the colours, `world.js` the harbourfront, `people.js` the players, `show.js` the drawing, `main.js` everything else |
 | `docs/swing-message.md` | The messages that both halves agree on |
+| `docs/aiming.md` | How aiming works, version by version, and how to go back |
 
 Every colour is in `public/game/theme.js`, one set for each court: Garden Lawn and Blue Hard Court. `node tools/looks.cjs <folder>` takes pictures of both.
 

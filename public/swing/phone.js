@@ -30,7 +30,7 @@ function join() {
   const ua = navigator.userAgent, v = (ua.match(/Version\/([\d.]+)/) || ua.match(/Chrome\/(\d+)/) || [])[1] || '', kind = /iPhone/.test(ua) ? 'iPhone, Safari ' + v : /iPad/.test(ua) ? 'iPad, Safari ' + v : /Android/.test(ua) ? 'Android, Chrome ' + v : 'Other browser ' + v, s = NET.id();
   link = phoneLink({ room, id, hi: () => ({ s, motion, left, q, who: store('si.who') || undefined, kind: `${kind}, ${screen.width}x${screen.height}`, order: det.info().way, rate: det.info().rate }), on: heard,
     state: k => { if (k === 'nopc') show('Waiting for the TV page', null, 'Open it on the PC and keep it open'); if (k === 'full') show('Four phones are already in'); if (k === 'other') show('This phone joined in another tab'); if (k === 'lost') $('lk').textContent = 'Reconnecting'; } });
-  setInterval(() => { const t = link.trip(); if (t != null) $('lk').textContent = `${link.direct() ? 'Direct' : 'Via Cloudflare'} ${Math.round(t / 2)} ms`; }, 700);
+  setInterval(() => { const t = link.trip(); if (t != null) $('lk').textContent = (game ? '' : link.direct() ? 'Direct ' : 'Via Cloudflare ') + Math.round(t / 2) + ' ms'; }, 700);
 }
 $('start').onclick = async () => {
   snd.init(); if (!room) { $('msg').textContent = 'Scan the code on the TV to join.'; return; }
@@ -50,13 +50,13 @@ function castList(c, open) {
   if (open || picking) { const g = el('div', 'all'); g.append(...CAST.map(p => { const b = el('button'), n = el('span'); n.textContent = p.name; b.append(face(p.id), n); b.disabled = c.taken.includes(p.id); b.setAttribute('aria-pressed', p.id === c.me); b.onclick = () => { picking = false; link.sure({ k: 'tap', c: 'who.' + p.id }); }; return b; })); kids.push(g); }
   $('cast').replaceChildren(...kids);
 }
-function show(text, btn, sub = '', rows, small, cast, open) {
+function show(text, btn, sub = '', rows, small, cast, open, guide) {
   castList(cast, open);
   $('rows').replaceChildren(...(rows || []).map(([t, items]) => { const r = document.createElement('div'), s = document.createElement('span'), d = document.createElement('div'); s.textContent = t; d.append(...items.map(([k, x, on]) => { const b = document.createElement('button'); b.textContent = x; b.setAttribute('aria-pressed', !!on); b.onclick = () => link.sure({ k: 'tap', c: k }); return b; })); r.append(s, d); return r; }));
-  $('rows').hidden = !rows; $('mid').hidden = !!rows && !text; $('small').hidden = !small; $('small').textContent = small || ''; $('small').onclick = () => link.sure({ k: 'tap', c: 'pause' }); $('hint').textContent = text; $('sub').textContent = sub; $('act').hidden = !btn; $('act').textContent = btn || ''; $('rep').hidden = true; }
+  $('rows').hidden = !rows; $('mid').hidden = !!rows && !text; $('small').hidden = !small; $('small').textContent = small || ''; $('guide').hidden = guide == null; $('guide').textContent = guide ? 'Guide on' : 'Guide off'; $('guide').setAttribute('aria-pressed', !!guide); $('guide').onclick = () => link.sure({ k: 'tap', c: 'guide' }); $('small').onclick = () => link.sure({ k: 'tap', c: 'pause' }); $('hint').textContent = text; $('sub').textContent = sub; $('act').hidden = !btn; $('act').textContent = btn || ''; $('rep').hidden = true; }
 function heard(m) {
   if (m.k === 'seat') { if (m.court) useCourt(m.court); const c = THEME.kits[(m.n - 1) % 4][0]; document.documentElement.style.setProperty('--c', c); $('pn').textContent = m.who && CAST_BY[m.who] ? CAST_BY[m.who].name : 'Player ' + m.n; $('pn').dataset.n = m.n; if (m.who && m.chose) store('si.who', m.who); if (m.on) det.set({ on: m.on }); }
-  if (m.k === 'hint') { det.set(m.feel || { on: 380, snap: 3.4, roll: false }); show(m.text, m.btn, m.sub || (motion ? '' : 'No motion sensor. Swipe to swing'), m.rows, m.small, m.cast, m.open); act = m.btn ? () => { link.sure({ k: 'tap', q }); if (game) return; show('Got it'); act = null; } : null; }
+  if (m.k === 'hint') { det.set(m.feel || { on: 380, snap: 3.4, roll: false }); show(m.text, m.btn, m.sub || (motion ? '' : 'No motion sensor. Swipe to swing'), m.rows, m.small, m.cast, m.open, m.guide); act = m.btn ? () => { link.sure({ k: 'tap', q }); if (game) return; show('Got it'); act = null; } : null; }
   if (m.k === 'feel') m.kind === 'miss' ? snd.miss() : snd.hit(m.kind === 'perfect');
   if (m.k === 'probe') { let n = m.n; const go = () => { link.sure({ k: 'probe' }); if (--n > 0) setTimeout(go, m.gap); }; go(); }
   if (m.k === 'report') { show('Test finished', 'Copy results'); $('rep').hidden = false; $('rep').value = m.text; act = async () => { let ok = true; try { await navigator.clipboard.writeText(m.text); } catch { $('rep').focus(); $('rep').select(); try { ok = document.execCommand('copy'); } catch { ok = false; } } $('act').textContent = ok ? 'Copied' : 'Press and hold the text to copy'; }; }

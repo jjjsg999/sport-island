@@ -14,13 +14,15 @@ const LEVELS = [
   { name: 'Hard', mid: .11, from: .42, to: .3, pf: .048, keep: .72, sp: 5.9, d: .17, err: .018, tf: 1.03, wide: .7 }];
 // A low, floating toss. The ball stays within reach from 'from' to 'to', so it can be hit at once or after a pause. 'hit' is the top, and the best moment.
 const TOSS = { g: 5, v: 3.75, hit: .75, from: .28, to: 1.32, mid: .15, pf: .1 };
-// How far out the side targets are: with timing alone, and when the direction of the swing can move the ball by up to PUSH more.
-const EDGE = .84, SIDE = .6, PUSH = .36;
+// How far out the side targets are: with timing alone, and when the direction of the swing can move the ball by up to PUSH more. There the swing has the bigger say.
+// SENSE: how much of the middle is left at each timing sensitivity. The more sensitive, the nearer to the right moment a swing must be to go to the middle.
+// What earlier versions used, and how to go back: docs/aiming.md
+const EDGE = .84, SIDE = .4, PUSH = .76, SENSE = [1, .65, .42];
 // How easily the phone notices a movement: a toss can be a gentle lift, a stroke is a real swing.
 const FEEL = { serve: { on: 250, snap: 1.7, roll: true }, toss: { on: 320, snap: 2.4, roll: true }, rally: { on: 380, snap: 3.4, roll: false } };
 
-root.TENNIS = { FEEL, LEVELS, W1, W2, L, SV, OF, OB };
-// o: { teams: [[{ human, left, level }], [...]], level, games, first, random, on(type, data) }
+root.TENNIS = { FEEL, SENSE, LEVELS, W1, W2, L, SV, OF, OB };
+// o: { teams: [[{ human, left, level }], [...]], level, games, first, aim: 'time' or 'swing', sense: 0-2, random, on(type, data) }
 root.tennisMatch = function (o) {
   const R = o.random || Math.random, level = o.level || 0, LV = LEVELS[level], dbl = max(o.teams[0].length, o.teams[1].length) > 1, HW = dbl ? W2 : W1, WIDE = dbl ? 4.55 : 3.35, need = o.games || 1, on = o.on || (() => {});
   const actors = [], teams = o.teams.map((t, i) => t.map((p, slot) => { const a = { i: actors.length, team: i, side: i ? -1 : 1, slot, human: !!p.human, left: !!p.left, lv: LEVELS[p.level ?? level], x: 0, z: 0, tx: 0, tz: 0, home: 0, from: 0, kind: 'F', sw: null, pend: null, perfect: 0, hits: 0 }; actors.push(a); return a; }));
@@ -35,13 +37,13 @@ root.tennisMatch = function (o) {
   // The targets themselves stay as wide as they were, so aiming never gets harder.
   const HEAT = .038, across = (a, kind) => (kind === 'B') !== a.left ? -1 : 1;
   function zone(a) {
-    if (M.state === 'toss') return { mid: TOSS.mid, from: TOSS.hit - TOSS.from, to: TOSS.to - TOSS.hit, pf: TOSS.pf, best: [-TOSS.mid - .14, 0, TOSS.mid + .14] };
-    const h = max(.4, 1 - max(0, M.rally - 4) * HEAT), run = 1 - .18 * (M.shot && M.shot.to === a && M.shot.run || 0), mid = min(LV.mid, LV.to * h), to = max(mid, LV.to * h * run);
-    return { mid, from: max(mid + .06, LV.from * h), to, pf: LV.pf * max(.6, h), best: [-LV.mid - .12, 0, min(LV.mid + .1, (mid + to) / 2)] };
+    const k = SENSE[M.sense]; if (M.state === 'toss') { const mid = TOSS.mid * k; return { mid, from: TOSS.hit - TOSS.from, to: TOSS.to - TOSS.hit, pf: TOSS.pf, best: [-mid - .14, 0, mid + .14] }; }
+    const h = max(.4, 1 - max(0, M.rally - 4) * HEAT), run = 1 - .18 * (M.shot && M.shot.to === a && M.shot.run || 0), mid = min(LV.mid * k, LV.to * h), to = max(mid + .075, (LV.to * h - LV.mid + LV.mid * k) * run); // a smaller middle does not make the late target any longer, and a long rally always leaves some of it
+    return { mid, from: max(mid + .06, LV.from * h), to, pf: LV.pf * max(.6, h), best: [-mid - .12, 0, min(mid + .1, (mid + to) / 2)] };
   }
   // -1 early, 0 on time, 1 late: which target a swing goes for, in the order they come up.
   const lane = (z, e) => e < -z.mid ? -1 : e > z.mid ? 1 : 0, aimOf = (a, n, dir = 0, kind = a.kind) => clamp(n * across(a, kind) * (M.steer ? SIDE : EDGE) + (M.steer ? dir * PUSH : 0), -.97, .97);
-  Object.assign(M, { zone, lane, aimOf, steer: o.aim === 'swing' });
+  Object.assign(M, { zone, lane, aimOf, steer: o.aim === 'swing', sense: o.sense ?? 1 });
   // Where a ball aimed this way lands, for the arrow on the court.
   M.spot = (a, aim) => { if (M.state === 'toss') { const sg = -sign(a.x); return { x: sg * lerp(.7, 3.5, clamp(.5 + aim * a.side * sg * .5, 0, 1)), z: -a.side * 5.4 }; } return { x: aim * a.side * WIDE, z: -a.side * 9.3 }; };
 
@@ -98,7 +100,7 @@ root.tennisMatch = function (o) {
   M.swing = function (a, t, pw = .6, side) {
     const T = M.T, s = M.shot;
     if (M.state === 'serve') { if (a === M.server && T - a.from > .5) toss(); return 'toss'; }
-    const z = zone(a), go = (e, th, kind, weak) => { const n = lane(z, e), q = abs(e - z.best[n + 1]) < z.pf ? 2 : weak ? 0 : 1; const odd = kind !== 'S' && side && !fits(a, side), hold = odd ? max(th, min(s.tc + .22, s.t2 - .04)) : th; if (kind !== 'S') place(a, at(hold)); swing(a, hold, kind); a.pend = { th: hold, sure: th, side, k: { n, pw, q } }; on('judge', { a, e }); return q; };
+    const z = zone(a), go = (e, th, kind, weak) => { const n = lane(z, e), q = abs(e - z.best[n + 1]) < (n ? z.pf : min(z.pf, z.mid * .8)) ? 2 : weak ? 0 : 1; const odd = kind !== 'S' && side && !fits(a, side), hold = odd ? max(th, min(s.tc + .22, s.t2 - .04)) : th; if (kind !== 'S') place(a, at(hold)); swing(a, hold, kind); a.pend = { th: hold, sure: th, side, k: { n, pw, q } }; on('judge', { a, e }); return q; };
     if (M.state === 'toss') { // any swing after the toss serves, as soon as the ball has left the hand
       if (a !== M.server) return null; const t0 = s.segs[0].t; if (T - t0 < .2 || homing(a, pw)) return null;
       const th = clamp(t, max(T + .05, t0 + TOSS.from), max(T + .05, t0 + TOSS.to)); return go(th - s.tc, th, 'S');
@@ -108,7 +110,7 @@ root.tennisMatch = function (o) {
     if (e < -z.from) { if (!a.pend) { swing(a, T + .15, a.kind, true); s.soon = true; } return 'early'; } // too soon to reach the ball. Nothing is lost: swing again
     if (e > z.to) { if (!a.pend) { swing(a, T + .15, a.kind, true); on('judge', { a, e, miss: true }); } return 'miss'; }
     // An early swing meets the ball a little in front, so the screen answers the arm sooner.
-    const th = max(T + .05, s.tc + clamp(e + z.mid, -EARLY, 0) + clamp(e, 0, .05)); return go(e, th, a.kind, e > z.to * .85);
+    const th = max(T + (M.steer ? .1 : .05), s.tc + clamp(e + z.mid, -EARLY, 0) + clamp(e, 0, .05)); return go(e, th, a.kind, e > z.to * .85);
   };
   // A swing that goes the wrong way round for this ball may only be the hand moving across. It is held back for as long as the ball allows, so that the real one can take over.
   // The arm coming home after a full swing is not a new swing: it is weaker, or goes the other way.
@@ -150,10 +152,10 @@ root.tennisMatch = function (o) {
 };
 // Which way an arm went compared with the same person's usual swing: -1 left to 1 right. Usual is their first few strokes on that side, and it
 // moves only slowly after that. So nobody has to point at the TV first, and swinging one way all evening does not make it the new usual.
-// u: what is known so far, starting as {}. way: degrees to the left, from the phone.
+// Until four strokes are known it goes by those there are. u: what is known so far, starting as {}. way: degrees to the left, from the phone.
 root.swingLean = function (u, way) {
   if (way == null) return undefined; const from = d => ((d + 540) % 360 + 360) % 360 - 180;
-  if (u.at == null) { const l = u.first ||= []; l.push(way); if (l.length > 3) { const d = l.map(w => from(w - l[0])).sort((a, b) => a - b); u.at = l[0] + (d[1] + d[2]) / 2; } return 0; }
-  const off = from(way - u.at); u.at += off * (abs(off) < 14 ? .1 : .02); return -sign(off) * clamp((abs(off) - 5) / 20, 0, 1);
+  const l = u.first ||= []; if (l.length < 4) { l.push(way); const d = l.map(w => from(w - l[0])).sort((a, b) => a - b), n = d.length; u.at = l[0] + (d[(n - 1) >> 1] + d[n >> 1]) / 2; }
+  const off = from(way - u.at); if (l.length > 3) u.at += off * (abs(off) < 12 ? .1 : .015); return -sign(off) * clamp((abs(off) - 3) / 15, 0, 1);
 };
 })(globalThis);
