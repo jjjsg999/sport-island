@@ -52,7 +52,8 @@ const RULES = {
   tennis: q => !q.people ? 0 : (q.why === 'ace' && q.own ? 3 : q.rally >= 8 ? 1 + min(4, q.rally / 6) : q.why === 'winner' && q.own && (!q.party || q.best || q.game) ? 1.2 : 0) * (q.best ? 1.3 : 1),
   // left: the pins still standing, each with where it is, x. fresh: were all ten standing before this ball?
   bowl: q => !q.people ? 0 : q.kind === 'strike' ? 2.4 + min(3, (q.streak || 1) - 1) * .8 : q.kind === 'spare' ? q.had && split(q.had) ? 4 : 1.6 : q.fresh && split(q.left) ? 1.3 : 0,
-  sword: q => !q.people ? 0 : 1 + q.power,
+  // counter: was it a counter-attack?
+  sword: q => !q.people ? 0 : 1 + q.power + (q.counter ? 1 : 0),
   // from, left: how far from the hole the ball was before and after, in metres.
   golf: q => q.holed && q.shots === 1 ? 10 : q.holed && !q.putt ? 6 : q.holed && q.from > 6 ? 2 + q.from / 8 : q.wet ? 1 : !q.putt && !q.holed && q.from > 40 && q.left < 2 ? 4 - q.left : 0
 };

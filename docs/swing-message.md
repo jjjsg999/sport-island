@@ -68,7 +68,7 @@ During a replay the phones get a `hint` with the text "Replay" and the button "S
 | the same `hint`, for swords | `duel: {on, aim}`: this player is fighting. With `aim`, the phone is still being pointed at the TV before the round, and slashes don't count |
 | the same `hint`, for golf | `golf: {n, club, name, far, need, putt, real, swap, how, first}`: it is this player's shot, number `n`, with this club, `far` metres from the hole. `need` is how hard, as `power` or `speed` above; `how` says it in words. `real` is the harder way of playing, and `swap` is false when only one club will do |
 | `{k:"probe", n, gap}`, `{k:"report", text}` | Used by the swing test only |
-| `{k:"feel", kind}` | `"hit"`, `"perfect"`, `"miss"`, `"turn"` when it is your go, `"clang"` when two swords meet, or `"hurt"` when you are hit. The phone plays the sound |
+| `{k:"feel", kind}` | `"hit"`, `"perfect"`, `"miss"`, `"turn"` when it is your go, `"clang"` when two swords meet, `"hurt"` when you are hit, `"open"` when you have blocked a slash and can hit back, or `"counter"` when that lands. The phone plays the sound |
 | `{k:"rtc", d}` | Setting up the direct link |
 
 ## Adjusting for the TV

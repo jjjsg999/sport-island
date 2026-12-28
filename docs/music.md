@@ -38,6 +38,8 @@ Files: put audio in `public/audio/` and everything else in `public/game/music.js
 | `sword.fight` | | "Fight!" |
 | `sword.level` | `level` | How tense it is: 0 as the round starts, 1 after a hit, 2 after four hits, 3 with somebody's back to the edge. It can also go down |
 | `sword.hit` | `mine` | A slash lands |
+| `sword.open` | `mine` | A slash was blocked: the blocker has about a second to hit back |
+| `sword.counter` | `mine` | A counter-attack lands. The biggest moment of a duel |
 | `sword.fall` | `mine, last` | Somebody falls and the round is over. `last`: so is the duel |
 | `sword.end` | `won` | The final score |
 | `golf.hole` | `hole, par` | The camera flies over the hole, for about 6 seconds. It can be skipped |

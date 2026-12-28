@@ -80,7 +80,7 @@ i.dot{width:1em;height:1em;border-radius:50%;display:inline-block;flex:none}
 .pips{display:flex;gap:.28em}.pips i{width:.85em;height:.85em;border-radius:50%;border:2.5px solid #ffffffa6}.pips i.on{background:var(--hi);border-color:#fff}
 #duelbar.two{left:0;right:0;transform:none;display:grid;grid-template-columns:1fr 1fr;justify-items:center;gap:0}#duelcols .col+.col{border-left:calc(var(--u)*.5) solid #fffdf6}
 #duelnext{position:fixed;left:2vw;bottom:3vh;display:flex;gap:.6em;align-items:center}#duelnext>span{font-weight:900;background:var(--panel);border-radius:1em;padding:.25em .9em;box-shadow:var(--lift)}#duelnext .who{font-size:1.05em}#duelnext[hidden]{display:none}
-#duel .word{top:14vh;font-size:min(calc(var(--u)*5.6),11cqw)}#duel .word.top{color:var(--best)}#duel .word.low{top:70vh}#duel .less.up{top:calc(14vh + var(--u)*7.4)}
+#duel .word{top:14vh;font-size:min(calc(var(--u)*5.6),11cqw)}#duel .word.top{color:var(--best)}#duel .word.low{top:70vh}#duel .word.mega{font-size:min(calc(var(--u)*8.4),14cqw);top:12vh}#duel .word.mega.go{animation:slam .5s cubic-bezier(.2,1.5,.4,1) both}@keyframes slam{0%{opacity:0;transform:scale(2.1) rotate(-3deg)}45%{opacity:1;transform:scale(.94) rotate(-3deg)}100%{opacity:1;transform:scale(1) rotate(-3deg)}}#duel .less.up{top:calc(14vh + var(--u)*7.4)}
 /* Through your own eyes you cannot see the edge behind you. So a little map shows the stage from above, turned so that you look up it, and the picture turns red as you near the edge or are hit. */
 .map{position:absolute;right:calc(var(--u)*1.6);bottom:calc(var(--u)*1.6);width:calc(var(--u)*11);height:calc(var(--u)*11);border-radius:50%;border:2.5px solid #ffffffd9;box-shadow:var(--lift);background:radial-gradient(closest-side,color-mix(in srgb,var(--shade) 78%,transparent) 80%,#ff4a35 83%)}
 .map i{position:absolute;width:calc(var(--u)*2.9);height:calc(var(--u)*2.9);margin:calc(var(--u)*-1.45);border-radius:50%;border:3px solid #fff;box-shadow:var(--lift);background-size:cover}.map i:first-child{left:calc(var(--mx)*100%);top:calc(var(--my)*100%);z-index:1}.map i:last-child{left:calc(var(--tx)*100%);top:calc(var(--ty)*100%)}
@@ -121,7 +121,7 @@ i.dot{width:1em;height:1em;border-radius:50%;display:inline-block;flex:none}
 .reel #card{inset:0 0 0 auto;width:42vw}.reel #card .pair{width:min(38vw,calc(var(--u)*40))}.reel #card h2{font-size:calc(var(--u)*5)}
 /* Side by side, a replay stays in its own column */
 .col.again :is(.word,.less){visibility:hidden}.col.again::after{content:"Replay";position:absolute;left:4cqw;bottom:3vh;padding:.28em .32em .46em;margin:-.28em -.32em -.46em;font-weight:900;font-size:min(calc(var(--u)*3.4),11cqw);color:var(--call);-webkit-text-stroke:.22em #fff;paint-order:stroke fill;stroke-linejoin:round}
-@media(prefers-reduced-motion:reduce){.word.go,.word.best.go,.less.low,#bowlturn.go{animation:none}.call.go,.call.hold{animation-timing-function:linear}}
+@media(prefers-reduced-motion:reduce){#duel .word.mega.go,.word.go,.word.best.go,.less.low,#bowlturn.go{animation:none}.call.go,.call.hold{animation-timing-function:linear}}
 </style>
 </head>
 <body>
