@@ -13,7 +13,7 @@ body{margin:0;background:var(--shade);color:var(--ink);font:500 17px/1.4 "M PLUS
 button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulation}
 [hidden]{display:none!important}
 #stage{position:fixed;inset:0;width:100%;height:100%;display:block}
-.edge{font-weight:900;color:var(--call);line-height:1.05;letter-spacing:.005em;-webkit-text-stroke:.24em #fff;paint-order:stroke fill;stroke-linejoin:round;filter:drop-shadow(0 .05em .06em color-mix(in srgb,var(--shade) 50%,transparent))}
+.edge{padding:.28em .32em .46em;margin:-.28em -.32em -.46em;pointer-events:none;font-weight:900;color:var(--call);line-height:1.05;letter-spacing:.005em;-webkit-text-stroke:.24em #fff;paint-order:stroke fill;stroke-linejoin:round;filter:drop-shadow(0 .05em .06em color-mix(in srgb,var(--shade) 50%,transparent))}
 /* Everything to press sits at the top, away from the palm that grips the phone. */
 #top{position:fixed;left:0;right:0;top:0;padding:var(--top) 12px 0;display:grid;gap:8px;max-width:640px;margin:auto;pointer-events:none}#top>*{pointer-events:auto}
 #score{display:grid;grid-template-columns:repeat(9,1fr) 1.5fr;background:color-mix(in srgb,var(--shade) 66%,transparent);border:2px solid #ffffffd0;border-radius:14px;overflow:hidden;color:#fff;font-weight:800;text-align:center}

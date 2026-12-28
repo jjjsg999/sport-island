@@ -5,6 +5,7 @@
     "dev": "wrangler dev",
     "check": "wrangler deploy --dry-run",
     "test": "node tests/detect.test.cjs && node tests/tennis.test.cjs && node tests/lenient.test.cjs && node tests/throw.test.cjs && node tests/hook.test.cjs && node tests/bowl.test.cjs && node tests/bowling.test.cjs && node tests/cut.test.cjs && node tests/duel.test.cjs && node tests/club.test.cjs && node tests/flight.test.cjs && node tests/holes.test.cjs && node tests/replay.test.cjs && node tests/strings.cjs",
+    "test:words": "node tests/edge-cut.cjs",
     "test:room": "node tests/room.test.cjs",
     "test:swing": "node tests/swing-play.cjs && node tests/swing-join.cjs",
     "test:game": "node tests/game-play.cjs 1 && node tests/game-keys.cjs",
