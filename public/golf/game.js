@@ -105,7 +105,7 @@ function advise() {
 }
 function heard(f, q) {
   const p = playerOf(f); if (!p || host.paused()) return; if (q.k === 'tap' && !q.c) { if (S.stage === 'tour' && S.t > .4) S.t = max(S.t, 6.61); return; } if (q.k === 'shot') { if (q.n === M.n) shot(p, q); return; } if (!current(f) || q.n != null && q.n !== M.n) return;
-  if (q.k === 'aim') { p.off = clamp(+q.a || 0, -120, 120); if (q.end) { changed(p, true); dirty = 0; } else dirty ||= 1; } else if (q.k === 'club') swap(p, q.d < 0 ? -1 : 1); else if (q.k === 'arm') { p.arm = clamp(+q.a || 0, -200, 200); p.seen = S.now; } else if (q.k === 'strike') { strike(p, q); advise(); } else if (q.k === 'practice') practice(p, q);
+  if (q.k === 'aim') { p.off = clamp(+q.a || 0, -120, 120); if (q.end) { changed(p, true); dirty = 0; } else dirty ||= 1; } else if (q.k === 'club') swap(p, q.d < 0 ? -1 : 1); else if (q.k === 'arm') { p.arm = clamp(+q.a || 0, -200, 200); p.seen = S.now; if (S.stage === 'ready' && S.plan.putt && q.v != null) { p.power = clamp(+q.v || 0, 0, 20); meter(filled(S.plan, p.power), tick(S.plan), amount(S.plan)); } } else if (q.k === 'strike') { strike(p, q); advise(); } else if (q.k === 'practice') practice(p, q);
 }
 function swap(p, d) { if (S.stage !== 'ready') return; const i = p.bag.indexOf(S.plan.club), n = p.bag[(i + d + p.bag.length) % p.bag.length]; S.plan.club = n; S.plan.putt = n === 'putter'; p.power = null; snd.pick(); p.posed = false; changed(p, true); }
 function practice(p, q) { const m = S.plan; p.power = m.putt ? q.speed : q.power; snd.whoosh(); const v = m.putt ? p.power / m.speed : p.power / m.power; meter(filled(m, p.power), tick(m), 'Practice: ' + (v > 1.12 ? 'too much' : v < .88 ? 'not enough' : 'just right')); }

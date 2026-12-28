@@ -1,6 +1,6 @@
 # Music and jingles: how they plug in
 
-The game already announces every moment that music could need. A player in `public/game/music.js` listens and decides what to play. Nothing else has to change: until `globalThis.MUSIC` exists, the announcements go nowhere.
+The game announces every moment that music could need, and the player in `public/game/music.js` listens and decides what to play.
 
 ```js
 globalThis.MUSIC = {
@@ -12,7 +12,20 @@ globalThis.MUSIC = {
 };
 ```
 
-Files: put audio in `public/audio/` and everything else in `public/game/music.js`. It loads just before `main.js`.
+Files: `public/game/music.js` is the player and decides everything. The pieces are in `public/audio/`, and `tools/music/` holds the notes they are made from.
+
+## What plays when
+
+| Where | What |
+|---|---|
+| Choosing a sport, every menu | Breezy (`menu`). A short welcome for each phone that joins, one step higher for every player |
+| Tennis | Court intro until the first serve is hit. Then only the game's sounds while the ball is in play. Deuce, game point and changeover before a serve |
+| Bowling | The lounge, all the way through. It draws back while a ball rolls. Strike, spare, two in a row, three or more in a row |
+| Swords | "Ready" builds up for 2.6 seconds and lands with "Fight!", and the contest goes on from that beat. Its four layers follow `sword.level`. After a block it holds its breath, and a counter-attack brings in the whole orchestra for two bars. A flourish for a round won or lost |
+| Golf | A quiet tune between shots. It stops while the ball is in the air. A jingle for every score |
+| End of a game | That sport's own piece for at least 14 seconds, and until the best moments have been shown. Then Skipping (`outro`) until somebody plays again or goes back to the menu |
+
+Settings has Music: On, Quiet, Off. With Off, the game goes back to its own few notes.
 
 ## Signals
 

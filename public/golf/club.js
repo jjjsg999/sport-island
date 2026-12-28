@@ -14,10 +14,10 @@ const mul = (a, b) => [a[3] * b[0] + a[0] * b[3] + a[1] * b[2] - a[2] * b[1], a[
 const FEEL = { putt: false, hand: 1, still: [22, 6.5], calm: 190, again: 420, down: -.3, lead: 26, after: 260, back: [18, 3.5], least: [90, 13], slip: 900, turn: [14, 2.6], look: 100, own: 22 };
 
 root.clubReader = function (o = {}) {
-  const S = { ...FEEL, ...o }; let trace = [], home = null, calm = 0, last = 0, u = 0, was = null, deep = 0, deepAt = 0, hit = null, held = false, letAt = -1e9, blocked = 0, told = false;
+  const S = { ...FEEL, ...o }; let top = 0, topAt = 0, trace = [], home = null, calm = 0, last = 0, u = 0, was = null, deep = 0, deepAt = 0, hit = null, held = false, letAt = -1e9, blocked = 0, told = false;
   const both = k => S[k][S.putt ? 1 : 0];
   // Which way the player faces, seen from above: the club hangs out in front of them, unless it hangs almost straight down. to: where the ball should go. line: the way the club really swings, first a guess and then taken from how it sets off backwards.
-  function address(t, q) { const a = turn(q, [0, 1, 0]), n = hypot(a[0], a[1]) || 1, f = [a[0] / n, a[1] / n, 0], to = [-f[1] * S.hand, f[0] * S.hand, 0]; home = { t, q, a, f, to, line: to, sure: n > .2, set: false }; u = 0; was = 0; deep = 0; }
+  function address(t, q) { const a = turn(q, [0, 1, 0]), n = hypot(a[0], a[1]) || 1, f = [a[0] / n, a[1] / n, 0], to = [-f[1] * S.hand, f[0] * S.hand, 0]; home = { t, q, a, f, to, line: to, sure: n > .2, set: false }; u = 0; was = 0; deep = 0; top = 0; }
   function settle(a) { const k = dot(a, home.a), m = a.map((v, i) => home.a[i] * k - v), n = hypot(...m) || 1, l = m.map(v => v / n); if (home.sure && dot(l, home.to) < .2) return; home.line = l; home.set = true; if (!home.sure) { const h = hypot(l[0], l[1]) || 1; home.to = [l[0] / h, l[1] / h, 0]; home.f = [home.to[1] * S.hand, -home.to[0] * S.hand, 0]; } u = was = where(a); deep = max(0, -u); }
   // Where the club head is on its way round: 0 at the ball, minus behind it, plus past it.
   const where = a => atan2(dot(a, home.line), dot(a, home.a)) / D;
@@ -35,34 +35,42 @@ root.clubReader = function (o = {}) {
     return { t: c, peak: round(peak), back: S.putt ? stretch(c) : round(deep), took: round(c - deepAt), thru: round(wrap(hands - max(0, far - 50) / 50 * S.own) * 10) / 10, face: round(face * 10) / 10, path: round(atan2(dot(v, right), dot(v, home.to)) / D * 10) / 10, roll: round((rolled(at(c + 40).q) - rolled(at(c - 40).q)) / .08), sure: home.sure, low: round(Math.asin(clamp(-home.a[2], -1, 1)) / D) };
   }
   return {
-    set: k => Object.assign(S, k), get feel() { return S; }, get ready() { return !!home && !hit; }, get home() { return home; }, get now() { return { where: was, back: deep, way: home ? u : null }; },
+    set: k => Object.assign(S, k), get feel() { return S; }, get ready() { return !!home && !hit; }, get home() { return home; }, get now() { return { where: was, back: deep, way: home ? u : null, top: home ? top : 0 }; }, // top: how far back this stroke has gone so far. It starts again whenever the club comes back to the ball, so a waggle does not count
     // The thumb on the button.
     hold(on, t) { if (held && !on) letAt = t; held = on; if (on) told = false; }, get held() { return held; },
-    forget() { home = hit = null; calm = 0; told = false; },
+    forget() { home = hit = null; calm = top = 0; told = false; },
     // One reading. Returns nothing, or: ready, the club rests behind the ball and the thumb is on the button. hit or whoosh, the club reaches the ball, with or without the button. shot or practice, everything about it, a moment later.
     orient(t, q) {
       const a = turn(q, [0, 1, 0]), p = trace.find(k => t - k.t < 34) || trace[trace.length - 1], dt = last ? t - last : 16; last = t; trace.push({ t, q, a }); while (trace.length > 2 && t - trace[0].t > 3200) trace.shift(); if (!p || t - p.t < 8) return null; const v = apart(p.a, a) / (t - p.t) * 1000;
       if (hit) { if (t - hit.t < S.after) return null; const m = { ...measure(hit.t), k: hit.real ? 'shot' : 'practice', putt: S.putt }; m.looked = home.q; hit = null; blocked = t + 350; deep = 0; u = where(a); was = u; return m; }
       const far = S.putt ? trace.find(k => t - k.t < 110) || p : p; calm = apart(far.a, a) / max(8, t - far.t) * 1000 < both('still') * (home && t - home.t < 9000 ? 1 : 2) ? calm + dt : 0; /* a putt goes back so slowly that it takes a longer look to tell it from standing still */ if (a[2] < S.down && calm > (home && t - home.t < 9000 && deep > 1.5 ? S.again : S.calm)) { address(t, q); if (held && !told) { told = true; return { k: 'ready', t }; } return null; }
-      if (!home) return null; if (!home.set) { if (apart(a, home.a) > S.turn[S.putt ? 1 : 0]) settle(a); if (!home.set && !home.sure) return null; } const w = where(a), step = wrap(w - was); u += step; was = w; if (-u > deep) { deep = -u; deepAt = t; } const x = where(p.a), rate = wrap(w - x) / (t - p.t) * 1000;
-      if (t > blocked && deep >= both('back') && dot(a, home.a) > .3 && x < 0 && rate >= both('least') && w + rate * S.lead / 1000 >= 0 && w < 60) { hit = { t: t - w / rate * 1000, real: held || t - letAt < S.slip }; return { k: hit.real ? 'hit' : 'whoosh', t, peak: round(v), back: S.putt ? stretch(t) : round(deep) }; }
+      if (!home) return null; if (!home.set) { if (apart(a, home.a) > S.turn[S.putt ? 1 : 0]) settle(a); if (!home.set && !home.sure) return null; } const w = where(a), step = wrap(w - was); u += step; was = w; if (-u > deep) { deep = -u; deepAt = t; } { const b = w < 0 ? apart(a, home.a) : 0; if (b > top) { top = b; topAt = t; } else if (b < 2.5 && t - topAt > 250) top = 0; } const x = where(p.a), rate = wrap(w - x) / (t - p.t) * 1000;
+      if (t > blocked && deep >= both('back') && dot(a, home.a) > .3 && x < 0 && rate >= both('least') && w + rate * S.lead / 1000 >= 0 && w < 60) { hit = { t: t - w / rate * 1000, real: held || t - letAt < S.slip }; return { k: hit.real ? 'hit' : 'whoosh', t, peak: round(v), back: S.putt ? round((stretch(t) + max(0, -w)) * 10) / 10 : round(deep) }; }
       return null;
     }
   };
 };
 
 // What a swing asks of the ball. full: the speed that sends it the whole way for this player. real: the harder way of playing, where the path of the swing and the face of the club both count too.
-// mid: where this player's hands go when nothing is meant. bend, most: how far they must go beyond that before the ball bends at all, and for the most. need: on a putt, the speed that would just do.
+// mid: where this player's hands go when nothing is meant. bend, most: how far they must go beyond that before the ball bends at all, and for the most. need: on a putt, the speed that would just do. own: this player's own stroke, { at, curve }.
 const SHOT = { full: 850, mid: 0, bend: 18, most: 64, need: 0, ease: .7 };
-// How fast a putt leaves. A flick of the wrists can be quick over a very short way, and that is a small stroke, not a strong one: so how far the club went back counts as well as its speed. swing: the usual speed for each degree of that.
-// at, speed: a stroke of 122 degrees a second is a putt of 10 metres. Smaller ones fall away faster than in a straight line, because hands cannot make the smallest strokes as slowly as the ball would need.
-const PUTT = { swing: 3, at: 122, speed: 3.85, curve: 1.4 }, stroke = m => { const e = m.back == null ? m.peak : min(m.peak, Math.sqrt(m.peak * PUTT.swing * m.back)), k = e / PUTT.at; return PUTT.speed * (k < 1 ? k ** PUTT.curve : k); };
+// How fast a putt leaves is decided by how far the club went back, and by nothing else: quick or slow hands make no difference, so a small stroke is always a small putt. Only a club that all but stops on its way through gives less.
+// at: how far back, in degrees, is a putt of 5 metres. curve: 1.25 makes 22 degrees 2 metres, 32 degrees 5 and 42 degrees 10. Both can be learned from a player's own strokes.
+const PUTT = { at: 32, curve: 1.25 }, FIVE = 2.545; // FIVE: the speed that rolls 5 metres on a level green
+const puttSpeed = (back, own) => { const p = own || PUTT; return FIVE * (max(0, back) / p.at) ** p.curve; }, puttBack = (speed, own) => { const p = own || PUTT; return p.at * (speed / FIVE) ** (1 / p.curve); }, stroke = (m, own) => puttSpeed(m.back, own) * Math.sqrt(min(1, m.peak / (1.2 * max(1, m.back))));
+root.puttSpeed = puttSpeed; root.puttBack = puttBack; root.PUTT = PUTT;
+// A player's own stroke, from putts that were asked for: [{ d: metres, back: degrees }, ...]. One that is far from all the others counts for little, and a few putts change the usual curve less than many do.
+root.puttFit = function (list) {
+  const X = list.map(q => Math.log(q.d / 5)), Y = list.map(q => Math.log(max(3, q.back))), y0 = Math.log(PUTT.at), b0 = 1 / (2 * PUTT.curve); let a = y0, b = b0, w = X.map(() => 1);
+  for (let n = 0; n < 12; n++) { const A = .6, B = 1.2; let sw = A, sx = 0, sy = A * y0, xx = B, xy = B * b0; X.forEach((x, i) => { sw += w[i]; sx += w[i] * x; sy += w[i] * Y[i]; xx += w[i] * x * x; xy += w[i] * x * Y[i]; }); const k = sw * xx - sx * sx; b = clamp((sw * xy - sx * sy) / k, 1 / 3.2, 1 / 1.7); a = (sy - b * sx) / sw; w = X.map((x, i) => 1 / (1 + ((Y[i] - a - b * x) / .16) ** 2)); }
+  return { at: round(clamp(Math.exp(a), 14, 75) * 10) / 10, curve: round(clamp(1 / (2 * b), .85, 1.6) * 1000) / 1000 };
+};
 // Nobody swings twice at the same speed. The easier way of playing evens out swings that are nearly full, so that a full swing goes the club's distance.
 const EVEN = [[0, 0], [.6, .6], [.7, .725], [.8, .855], [.9, .95], [1, 1], [1.12, 1.03]], even = p => { if (p <= .6) return p; let i = 1; while (i < EVEN.length - 1 && p > EVEN[i][0]) i++; const [a, b] = EVEN[i - 1], [c, d] = EVEN[i]; return b + (d - b) * min(1, (p - a) / (c - a)); };
 root.clubShot = function (m, o = {}) {
   const S = { ...SHOT, ...o };
   // On an easy putt, whatever is too much or too little counts for less.
-  if (m.putt) { const v = stroke(m); return { putt: true, speed: S.need && !S.real ? S.need * (v / S.need) ** S.ease : v, start: S.real ? clamp((m.face - S.mid) * .12 + m.path * .06, -5, 5) : 0, bend: 0 }; }
+  if (m.putt) { const v = stroke(m, S.own); return { putt: true, speed: S.need && !S.real ? S.need * (v / S.need) ** S.ease : v, start: S.real ? clamp((m.face - S.mid) * .12 + m.path * .06, -5, 5) : 0, bend: 0 }; }
   const f = wrap((m.thru ?? m.face) - S.mid), power = clamp(m.peak / S.full, .08, 1.12), bend = sign(f) * clamp((abs(f) - S.bend) / (S.most - S.bend), 0, 1); if (!S.real) return { power: even(power), start: 0, bend };
   return { power, start: clamp(wrap(m.face) * .16 + m.path * .12, -14, 14), bend: clamp((f - m.path * .4) / S.most, -1, 1) };
 };
