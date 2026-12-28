@@ -7,7 +7,7 @@ const { min, max, abs, floor, hypot } = Math, clamp = (v, a, b) => max(a, min(b,
 /* ---- slow motion ---- */
 // points: [[a time in the game, how fast time goes there: 1 is real speed], ...]. lo, hi: how long the film may last, in seconds.
 // Gives len, at(u): which moment of the game to show, when(t): the other way round, and rate(u): how fast time goes just then.
-function warp(points, lo = 3, hi = 5) {
+function warp(points, lo = 3, hi = 4.5) {
   const from = points[0][0], to = points.at(-1)[0], N = 480, step = (to - from) / N, us = new Float64Array(N + 1); let k = 0;
   const speed = t => { while (k < points.length - 2 && t > points[k + 1][0]) k++; const [a, p] = points[k], [b, q] = points[k + 1], u = clamp((t - a) / max(1e-6, b - a), 0, 1); return max(.05, lerp(p, q, u * u * (3 - 2 * u))); };
   for (let i = 0; i < N; i++) us[i + 1] = us[i] + step / speed(from + (i + .5) * step); const len = clamp(us[N], lo, hi), f = len / us[N]; for (let i = 0; i <= N; i++) us[i] *= f;

@@ -48,6 +48,8 @@ Messages that matter carry `i`, a number that counts up, and `s`, the time they 
 
 The PC decides what a swing means. While a player is serving, the first swing tosses the ball and the second hits it.
 
+During a replay the phones get a `hint` with the text "Replay" and the button "Skip". A `tap` without `c` from anybody skips it. Everything else a player does is ignored until it ends, apart from letting go of the attack button. `replay.best`, `replay.every` and `replay.off` choose when there are replays.
+
 ## PC to phone
 
 | Message | Meaning |

@@ -21,6 +21,14 @@ const S = root.BOWLSTAGE = {
     if (k === 'release') { w.b.release(); w.b.palm(w.hand); w.hand.x -= ALLEY.x(w.k); }
     if (k === 'crash' && d.r && !d.r.gutter) cams[w.k].shake = min(1, .25 + d.r.down.length * .06);
     if (k === 'result') { w.mood = d.kind === 'strike' || d.kind === 'spare' ? 'win' : d.kind === 'gutter' ? 'sad' : ''; if (d.kind === 'strike') w.cheer = .95; } },
+  // A throw, kept so that it can be shown again. film: the same as a picture of its own, for the whole TV. again: only in that player's own column, while the others carry on.
+  clip(i) { const p = M.players[i]; return { i, way: p.way, r: p.r, rails: !!p.rails }; },
+  film(q, sound) {
+    const A = BOWLAGAIN(q.way.path, q.r), c = cams[0], w = who[q.i], p = { way: q.way, r: q.r, at: 0 }; let told = false;
+    return { len: A.len, begin() { told = false; quiet(w.k); if (cols === 1) ALLEY.tint(0, w.color); ALLEY.rails(q.rails, w.k); }, end() { if (cols === 1) { ALLEY.tint(0, who[M.turn].color); ALLEY.rails(!!M.players[M.turn].rails, 0); } for (const v of cams) v.snap = true; },
+      draw(u, dt, o) { const W = innerWidth, Hh = innerHeight, X = ALLEY.x(w.k); p.at = A.at(u); if (!told && p.at >= A.hit) { told = true; sound && sound(A.sound()); } ALLEY.step(o.t, dt); roll(w, p); look(c.c, A.view(u, W / Hh), W / Hh, X); ALLEY.light(-H, w.k); ALLEY.only(w.k); rd.shadowMap.needsUpdate = true; rd.autoClear = false; rd.setScissorTest(false); rd.toneMappingExposure = (root.EXPOSURE || 1) * .92; o.shift ? c.c.setViewOffset(W, Hh, W * o.shift / 2, 0, W, Hh) : c.c.clearViewOffset(); c.c.updateProjectionMatrix(); rd.setViewport(0, 0, W, Hh); rd.clear(); rd.render(sc, c.c); } };
+  },
+  again(i, q, sound, done) { const A = BOWLAGAIN(q.way.path, q.r); who[i].re = { A, u: 0, p: { way: q.way, r: q.r, at: 0 }, sound, done }; quiet(who[i].k); }, skip(i) { const e = who[i] && who[i].re; if (e && e.u > .35) e.u = e.A.len; }, showing: i => !!(who[i] && who[i].re),
   // f: { menu, shift, guide(p): how solid that player's line is, 0 to 1 }
   draw(t, dt, f) {
     ALLEY.step(t, dt); for (const b of bits) { b.t += dt; b.o.visible = b.t < 2.2; if (b.o.visible) { b.v.y -= 5 * dt; b.v.multiplyScalar(1 - dt * 1.4); b.o.position.addScaledVector(b.v, dt); b.o.rotation.set(b.s.x * b.t, b.s.y * b.t, b.s.z); if (b.o.position.y < .02) b.t = 9; } }
@@ -39,6 +47,7 @@ const S = root.BOWLSTAGE = {
 
 // One bowler and their lane: the arm, the ball and the pins.
 function lane(w, p, t, dt, f, X) {
+  if (w.re) { const e = w.re; e.u += dt; e.p.at = e.A.at(e.u); if (!e.told && e.p.at >= e.A.hit) { e.told = true; e.sound(e.A.sound()); } if (e.u < e.A.len) { roll(w, e.p); return; } w.re = null; cams[w.k].snap = true; e.done(); }
   const aiming = p.state === 'aim', b = w.b, done = p.state === 'done'; w.rack = min(1, w.rack + dt * 1.7); if (w.cheer > 0 && p.state === 'show' && (w.cheer -= dt) <= 0) party(X + p.x - b.off * b.side, LINEZ, w.color);
   b.step(dt, t, { doing: aiming ? p.arm < -8 || p.swing >= 0 ? 'swing' : 'aim' : 'gone', arm: p.arm, mood: done ? !M.over || score(p) === M.best ? 'win' : '' : p.state === 'show' ? w.mood : '', face: 0, look: aiming ? 0 : b.side * -.1 }, { x: X + (aiming || p.state === 'roll' || p.state === 'show' ? p.x : 0) });
   if (aiming || !p.way) { stand(w.k, p.standing || full(), (1 - w.rack) ** 2 * .55); b.palm(tmp); w.ball.set(tmp.x - X, tmp.y, tmp.z); ALLEY.setBall(done ? null : [w.ball.x, w.ball.y, w.ball.z], [0, 0, 0, 1], w.k); w.focus = .2; }
@@ -58,7 +67,10 @@ function roll(w, p) {
   }
 }
 /* The camera: behind the bowler, after the ball, close to the pins, and for a strike or a spare back to the bowler's face. */
+function look(c, v, aspect, X) { c.fov = v.fov; c.aspect = aspect; c.position.set(X + v.eye[0], v.eye[1], v.eye[2]); c.lookAt(X + v.at[0], v.at[1], v.at[2]); c.updateMatrixWorld(); }
+function quiet(k) { ALLEY.aim(false, 0, 0, k); ALLEY.line(0, 0, k); ALLEY.goal(false, 0, 0, k); }
 function shoot(c, w, p, aspect, dt, f, X, t) {
+  if (w.re) { look(c.c, w.re.A.view(w.re.u, aspect), aspect, X); return; }
   let E, A, fov, s = 1 - exp(-dt * 9); const wide = v => 2 * atan(tan(v * PI / 360) * max(1, 1.5 / aspect)) * 180 / PI, across = v => 2 * atan(v / aspect) * 180 / PI; // across: half the picture's width at one metre
   if (f.menu) { sway += dt; E = [2.3 + sin(sway * .16) * .45, 1.75, 4.9]; A = [-.5, .5, -8]; fov = max(34, across(.5)); s = 1; }
   else if (p.state === 'show' && (p.kind === 'strike' || p.kind === 'spare') && p.t > (p.kind === 'strike' ? .95 : .85) || p.state === 'done') { if (c.shot !== 'face') { c.shot = 'face'; c.snap = true; } const x = p.state === 'done' ? -w.b.off * w.b.side : p.x - w.b.off * w.b.side, u = min(1, p.t * .3); E = [x - .85 * w.b.side + u * .25, 1.85, -2.35 - u * .2]; A = [x + (aspect > 1.3 ? .1 : 0), aspect > 1.3 ? .72 + min(.5, M.players.length * .1) : .72, .55]; fov = max(33, across(.29)); }

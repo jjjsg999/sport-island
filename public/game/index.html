@@ -104,6 +104,13 @@ i.dot{width:1em;height:1em;border-radius:50%;display:inline-block;flex:none}
 .less{position:absolute;left:50%;transform:translateX(-50%);top:calc(27vh + var(--u)*10);background:var(--panel);border-radius:1em;padding:.3em 1em;font-weight:800;font-size:1.25em;white-space:nowrap;box-shadow:var(--lift)}
 #bowlturn{position:fixed;left:3vw;bottom:5vh;display:flex;align-items:center;gap:.6em;background:var(--panel);border-radius:3em;padding:.35em 1.4em .35em .4em;font-weight:900;font-size:calc(var(--u)*2.7);color:var(--ink);box-shadow:var(--lift)}#bowlturn .face{width:2em;height:2em}#bowlturn.go{animation:slide 2.4s both}
 @keyframes slide{0%{transform:translateX(-30vw);opacity:0}12%{transform:none;opacity:1}84%{transform:none;opacity:1}100%{transform:translateX(-6vw);opacity:0}}
+/* A replay: two dark bands, its name in the corner, and a sweep as it begins and ends. The scores and words of the game step aside. */
+#re{position:fixed;left:2.4vw;top:8.2vh;font-size:calc(var(--u)*4);opacity:0;transform:translateX(-.5em);transition:opacity .2s,transform .2s;pointer-events:none}#re small{display:block;font-size:.36em;color:var(--ink);margin-top:.35em}.replaying #re{opacity:1;transform:none;transition-delay:.24s}
+.replaying :is(#score,#rally,#split,.half,#bowl,#duel){visibility:hidden}body::before,body::after{content:"";position:fixed;left:0;right:0;height:0;background:var(--shade);transition:height .22s .1s;pointer-events:none}body::before{top:0}body::after{bottom:0}.replaying::before,.replaying::after{height:6vh}
+#wipe{position:fixed;inset:-2% -30%;background:linear-gradient(100deg,transparent 0 12%,var(--best) 12% 20%,#fff 20% 27%,var(--call) 27% 73%,#fff 73% 80%,var(--best) 80% 88%,transparent 88%);transform:translateX(-110%);pointer-events:none}#wipe.go{animation:wipe .52s linear both}@keyframes wipe{from{transform:translateX(-110%)}to{transform:translateX(110%)}}
+.reel #card{inset:0 0 0 auto;width:42vw}.reel #card .pair{width:min(38vw,calc(var(--u)*40))}.reel #card h2{font-size:calc(var(--u)*5)}
+/* Side by side, a replay stays in its own column */
+.col.again :is(.word,.less){visibility:hidden}.col.again::after{content:"Replay";position:absolute;left:4cqw;bottom:3vh;font-weight:900;font-size:min(calc(var(--u)*3.4),11cqw);color:var(--call);-webkit-text-stroke:.22em #fff;paint-order:stroke fill;stroke-linejoin:round}
 @media(prefers-reduced-motion:reduce){.word.go,.word.best.go,.less.low,#bowlturn.go{animation:none}.call.go,.call.hold{animation-timing-function:linear}}
 </style>
 </head>
@@ -117,6 +124,7 @@ i.dot{width:1em;height:1em;border-radius:50%;display:inline-block;flex:none}
 <div id="bowl" hidden><div id="bowlcols"></div><div id="bowlsheet"></div><div id="bowlturn" hidden></div></div>
 <div id="duel" hidden><div id="duelcols"></div><div id="duelbar"></div><div id="duelnext" hidden></div></div>
 <div id="sports" hidden></div><button id="back" hidden>Change sport</button>
+<div id="re" class="out" aria-hidden="true">Replay<small>Tap Skip on any phone</small></div><div id="wipe" aria-hidden="true"></div>
 <div id="warm" hidden><h2 class="out">Warm-up</h2><p></p></div>
 <div id="logo"><h1 class="out">Sports Island</h1><p id="line">Loading the harbourfront…</p></div>
 <div id="panel" hidden>
@@ -130,6 +138,6 @@ i.dot{width:1em;height:1em;border-radius:50%;display:inline-block;flex:none}
 <div id="chips"><button id="sound" hidden>Click once for sound</button><button id="full">Full screen</button><button id="prefs">Settings</button></div>
 <script src="../vendor/qrcode.js"></script><script src="../vendor/three.min.js"></script><script src="../net.js"></script><script src="../swing/link.js"></script><script src="tennis.js"></script><script src="cast.js"></script>
 <script>if (!document.createElement('canvas').getContext('webgl2')) document.getElementById('line').textContent = 'This browser cannot draw 3D. Open this page in Firefox, Chrome or Edge on the PC.';</script>
-<script src="world.js"></script><script src="people.js"></script><script src="show.js"></script><script src="main.js"></script>
+<script src="world.js"></script><script src="people.js"></script><script src="replay.js"></script><script src="show.js"></script><script src="main.js"></script>
 </body>
 </html>

@@ -146,6 +146,8 @@ root.tennisMatch = function (o) {
     }
     if (M.state === 'over' && T > until) setServe();
   };
+  // The next serve comes in this many seconds, at the latest.
+  M.soon = s => { if (M.state === 'over') until = min(until, M.T + s); };
   M.takeOver = (a, human) => { a.human = human; if (M.state === 'serve' && M.server === a) tossAt = M.T + (human ? 1e9 : 1.5); };
   M.score = () => M.pts.map((p, i) => { const q = M.pts[1 - i]; return p >= 3 && q >= 3 ? p > q ? 'Ad' : p < q ? '–' : '40' : ['0', '15', '30', '40'][min(p, 3)]; });
   for (const a of actors) { a.z = a.tz = a.side * 12.6; a.x = dbl ? (a.slot ? -2.7 : 2.7) * a.side : 0; } setServe(); return M;

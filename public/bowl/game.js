@@ -4,7 +4,7 @@ globalThis.BOWLGAME = function (host) {
 'use strict';
 const { $, opt, seats, here, lead, tell, feel, snd, lookOf, guided, save, load } = host, { min, max, abs, round } = Math, clamp = (v, a, b) => max(a, min(b, v)), el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
 const B = opt.bowl = { how: 'turns', frames: 10, place: 'roof', sound: 'heavy', alone: 1, party: 0, ...opt.bowl }, rails = load('si.rails', {}), bests = load('si.bests', {}), CPUS = ['kai', 'mei', 'bruno'], COATS = { kai: '#46586b', mei: '#e77fa8', bruno: '#3a9a55' };
-let M = null, map = [], demo = true, lane = null, laneFor = null, timer = 0; const key = { left: 0, right: 0, down: 0, up: 0 };
+let M = null, map = [], demo = true, lane = null, laneFor = null, timer = 0; const best = REPLAY.reel(); const key = { left: 0, right: 0, down: 0, up: 0 };
 
 /* ---- sound: pins and rolling from sound.js, everything else shared with tennis ---- */
 function pins() { const ac = host.ac(); if (!ac) return null; if (!lane || lane.id !== B.sound || laneFor !== ac) { if (lane) lane.close(); lane = LANESOUND.make(ac, B.sound); laneFor = ac; } return lane; }
@@ -41,6 +41,7 @@ function begin(list, o) { M = bowlMatch({ players: list.map(q => ({ human: !!q.f
 function startDemo() { demo = true; const a = Math.random() * CAST.length | 0; begin([{ o: { ...CAST[a], ...KITS[a % 4] }, color: KITS[a % 4].color, level: 2 }], { frames: 10, how: 'turns' }); }
 function hud(on) { $('bowl').hidden = !on; $('bowlturn').hidden = true; if (!on) return; const n = BOWLSTAGE.cols; $('bowlcols').replaceChildren(...Array.from({ length: n }, () => { const c = el('div', 'col'), s = el('div', 'strip'), w = el('div', 'word out'), l = el('div', 'less'); l.hidden = true; s.hidden = n < 2; c.append(s, w, l); return c; })); }
 function start() {
+  best.clear();
   const p = people(), c = withCpu(p.length), list = p.map(f => ({ f, o: lookOf(f), color: f.color })); if (c) list.push({ o: RIVALS[CPUS[c - 1]], color: COATS[CPUS[c - 1]], level: c - 1 });
   demo = false; clearTimeout(timer); begin(list, { frames: B.frames, how: list.length > 1 ? B.how : 'turns' }); board(); for (const f of here()) f.told = ''; advise(); if (M.how === 'turns' && list.length > 1) banner(M.players[0]);
 }
@@ -51,14 +52,21 @@ function event(k, d) {
   if (k === 'result') {
     const strike = d.kind === 'strike', good = strike || d.kind === 'spare', text = strike ? ROW[d.streak] || d.streak + ' in a row!' : d.kind === 'spare' ? 'Spare!' : d.kind === 'gutter' ? 'Gutter' : d.kind === 'miss' ? 'Missed' : String(d.down), c = p.o.spin || 0;
     word(p.i, text, good, !many() && q.f ? `${round(p.o.speed * 3.6)} km/h${abs(c) < .06 ? '' : `, curving ${c < 0 ? 'left' : 'right'}`}` : ''); p.said = text; if (strike) { chime([523, 659, 784, 1047]); snd.cheer(q.f ? 1 : .4); } else if (d.kind === 'spare') { chime([660, 880, 1175]); snd.cheer(.5); } else if (d.kind === 'gutter' && q.f) snd.aww(); feel(q.f, strike ? 'perfect' : good ? 'hit' : 'none'); board(); advise();
+    // The best throws are shown again. The one that ends the game is kept for the highlights, which follow at once.
+    const r = p.r, fresh = r.spots.length === 10, score = REPLAY.RULES.bowl({ people: !!q.f, kind: d.kind, streak: d.streak, fresh, left: r.left, had: r.spots }), last = M.last(p); p.see = null;
+    if (r.frames.length && r.down.length) { const clip = BOWLSTAGE.clip(p.i); best.add(clip, score, last && score > 0); if (!last && REPLAY.wants(host.replays(), score)) p.see = clip; }
   }
-  if (k === 'over') { timer = setTimeout(() => { if (host.phase() === 'match') { host.end(); finish(d.order); } }, 1300); }
+  if (k === 'over') { timer = setTimeout(() => { if (host.phase() === 'match') { host.end(); finish(d.order); host.highlights(best.pick().map(q => BOWLSTAGE.film(q, crash))); } }, 1300); }
 }
 function finish(order) {
-  M.players.forEach(p => word(p.i, '')); const top = order[0], tie = order.filter(q => q.total === top.total), humans = map.filter(q => q.f), h = $('card').querySelector('h2'), me = humans.length === 1 && map[top.p.i] === humans[0]; const news = []; for (const q of order) { const f = map[q.p.i].f; if (!f) continue; const b = bests[f.id] ||= {}, was = b[M.N] || 0; if (q.total > was) { b[M.N] = q.total; if (was) news.push(`New best for ${nameOf(map[q.p.i])}!`); } } save('si.bests', bests);
+  M.players.forEach(p => { word(p.i, ''); column(p, false); }); const top = order[0], tie = order.filter(q => q.total === top.total), humans = map.filter(q => q.f), h = $('card').querySelector('h2'), me = humans.length === 1 && map[top.p.i] === humans[0]; const news = []; for (const q of order) { const f = map[q.p.i].f; if (!f) continue; const b = bests[f.id] ||= {}, was = b[M.N] || 0; if (q.total > was) { b[M.N] = q.total; if (was) news.push(`New best for ${nameOf(map[q.p.i])}!`); } } save('si.bests', bests);
   h.textContent = order.length === 1 ? `Score ${top.total}` : tie.length > 1 ? 'It’s a draw!' : me ? 'You win!' : `${nameOf(map[top.p.i])} wins!`; $('card').querySelector('p').textContent = [...(order.length > 1 ? order.map((q, i) => `${i + 1}. ${nameOf(map[q.p.i])}: ${q.total}`) : [`${top.p.strikes} strike${top.p.strikes === 1 ? '' : 's'}, ${top.p.spares} spare${top.p.spares === 1 ? '' : 's'}`, ...(news.length || humans.length !== 1 ? [] : [`Best so far: ${bests[humans[0].f.id][M.N]}`])]), ...news].join('\n');
   if (humans.length) { snd.cheer(1); chime([523, 659, 784, 1047]); }
 }
+
+// A throw again. When people take turns it fills the TV; side by side, it stays in that player's own column and nobody else has to stop.
+const crash = r => { const s = pins(); if (s) s.crash(r); }, column = (p, on) => { const c = $('bowlcols').children[p.i]; if (c) c.classList.toggle('again', on); };
+function again() { for (const p of M.players) if (p.see && p.state === 'show' && p.t > 1.05) { const q = p.see; p.see = null; if (M.how === 'lanes') { M.hold(p.i, true); column(p, true); snd.sweep(); BOWLSTAGE.again(p.i, q, crash, () => { M.hold(p.i, false); M.hurry(p.i, .8); column(p, false); advise(); }); advise(); } else host.replay(BOWLSTAGE.film(q, crash), () => M.hurry(p.i, 1.5)); } }
 
 /* ---- the phones ---- */
 const playerOf = f => { const i = map.findIndex(q => q.f === f); return i < 0 || demo ? null : M.players[i]; };
@@ -66,12 +74,12 @@ function advise() {
   if (demo || host.phase() !== 'match' || host.paused()) return; const L = lead(); for (const f of here()) {
     const p = playerOf(f), small = f === L ? 'Pause' : undefined; if (!p) { tell(f, { text: 'A game is on.\nYou join the next one', quiet: true, small }); continue; } const guide = guided(f), side = !!rails[f.id], score = M.score(p.i).total, more = { quiet: true, small, guide, rails: side };
     if (p.state === 'aim' && p.human) tell(f, { ...more, text: '', lane: { n: p.count, x: +p.x.toFixed(3), pins: (p.standing || BOWLING.full()).map(q => q.i), tip: p.count < 2 } });
-    else if (p.state === 'roll') tell(f, { ...more, text: 'Watch the pins!' }); else if (p.state === 'show') tell(f, { ...more, text: p.said || '', sub: score ? `Score ${score}` : '' });
+    else if (p.state === 'roll') tell(f, { ...more, text: 'Watch the pins!' }); else if (BOWLSTAGE.showing(p.i)) tell(f, { ...more, text: 'Replay', btn: 'Skip' }); else if (p.state === 'show') tell(f, { ...more, text: p.said || '', sub: score ? `Score ${score}` : '' });
     else if (p.state === 'done') tell(f, { ...more, text: `You scored\n${score}`, sub: M.over ? '' : 'The others are still bowling' }); else { const now = M.players[M.turn], n = M.players.length, next = (M.turn + 1) % n === p.i; tell(f, { ...more, text: `${nameOf(map[now.i])} is bowling`, sub: `${next ? 'You’re next. ' : ''}${score ? 'Score ' + score : ''}` }); }
   }
 }
 function heard(f, q) {
-  const p = playerOf(f); if (!p || host.paused()) return; const i = p.i; if (q.k === 'line') M.aim(i, +q.x || 0); else if (q.k === 'arm') M.arm(i, +q.a || 0); else if (q.k === 'face') M.face(i, +q.a || 0); else if (q.k === 'go') M.go(i, +q.speed || 6, +q.angle || 0, +q.spin || 0); else if (q.k === 'throw') M.throw(i, q);
+  const p = playerOf(f); if (!p || host.paused()) return; const i = p.i; if (q.k === 'tap' && !q.c) BOWLSTAGE.skip(i); else if (q.k === 'line') M.aim(i, +q.x || 0); else if (q.k === 'arm') M.arm(i, +q.a || 0); else if (q.k === 'face') M.face(i, +q.a || 0); else if (q.k === 'go') M.go(i, +q.speed || 6, +q.angle || 0, +q.spin || 0); else if (q.k === 'throw') M.throw(i, q);
   else if (q.k === 'tap' && q.c === 'rails') flipRails(f);
 }
 function flipRails(f) { rails[f.id] = !rails[f.id]; save('si.rails', rails); const p = playerOf(f); if (p) { p.rails = rails[f.id]; if (p.state === 'aim') BOWLSTAGE.rails(p.i, p.rails); } snd.pick(); host.paused() ? host.resting() : advise(); }
@@ -80,7 +88,7 @@ const away = (f, back) => { const p = playerOf(f); if (p) { M.takeOver(p.i, back
 /* ---- the keyboard: arrows line up, hold and let go of space to bowl, an arrow held while letting go curves the ball ---- */
 function keyed(e, down) {
   const f = seats.find(s => s && s.keys && s.here), p = f && playerOf(f); if (!p) return false; const k = { ArrowLeft: 'left', ArrowRight: 'right', ' ': 'down', Enter: 'down' }[e.key]; if (!k) { if (down && e.key.toLowerCase() === 'r') { flipRails(f); return true; } return false; }
-  if (k === 'down') { if (down) { if (p.state === 'aim' && !key.down && !key.up) key.down = host.now(); } else if (key.down) { key.up = host.now(); key.held = (key.up - key.down) / 1000; key.down = 0; } } else key[k] = down ? 1 : 0; return true;
+  if (k === 'down') { if (down && BOWLSTAGE.showing(p.i)) { BOWLSTAGE.skip(p.i); return true; } if (down) { if (p.state === 'aim' && !key.down && !key.up) key.down = host.now(); } else if (key.down) { key.up = host.now(); key.held = (key.up - key.down) / 1000; key.down = 0; } } else key[k] = down ? 1 : 0; return true;
 }
 function keys(dt) {
   const f = seats.find(s => s && s.keys && s.here), p = f && playerOf(f); if (!p || p.state !== 'aim' || !p.human) { key.down = key.up = 0; return; } const way = key.right - key.left;
@@ -89,10 +97,10 @@ function keys(dt) {
 
 /* ---- every frame ---- */
 function frame(t, dt) {
-  const go = host.paused() ? 0 : dt; if (go) { keys(go); const p = M.players[M.turn], slow = !demo && BOWLSTAGE.cols === 1 && p.state === 'roll' && p.hit && p.r && p.r.down.length === 10 && p.at * 60 - p.way.path.length < 19; M.step(go * (slow ? .6 : 1)); }
+  const go = host.paused() ? 0 : dt; if (go) { keys(go); const p = M.players[M.turn], slow = !demo && BOWLSTAGE.cols === 1 && p.state === 'roll' && p.hit && p.r && p.r.down.length === 10 && p.at * 60 - p.way.path.length < 19; M.step(go * (slow ? .6 : 1)); if (!demo) again(); }
   if (!demo && lane) { const r = M.players.filter(p => p.state === 'roll' && !p.hit); lane.rumble(go && r.length ? r.some(p => !p.way.gutter) ? .5 : .3 : 0, r.length ? clamp(r[0].at * 60 / r[0].way.path.length, 0, 1) : 0); }
   BOWLSTAGE.draw(t, dt, { menu: demo, shift: demo && innerWidth > innerHeight ? .3 : 0, guide: p => { const f = map[p.i].f; return !f || !guided(f) ? 0 : many() ? .5 : .85; } });
 }
-return { rows, press, startDemo, start, heard, away, advise, frame, keyed, many, board,
+return { tip: 'Tap a sound to hear it', rows, press, startDemo, start, heard, away, advise, frame, keyed, many, board,
   enter() { ALLEY.go(B.place); }, leave() { clearTimeout(timer); if (lane) lane.rumble(0); hud(false); BOWLSTAGE.clear(); ALLEY.leave(); }, stop() { clearTimeout(timer); if (lane) lane.rumble(0); }, get open() { return ALLEY.open; }, get m() { return M; }, get map() { return map; }, get place() { return B.place; } };
 };

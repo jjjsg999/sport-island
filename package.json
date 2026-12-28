@@ -4,11 +4,12 @@
   "scripts": {
     "dev": "wrangler dev",
     "check": "wrangler deploy --dry-run",
-    "test": "node tests/detect.test.cjs && node tests/tennis.test.cjs && node tests/lenient.test.cjs && node tests/throw.test.cjs && node tests/hook.test.cjs && node tests/bowl.test.cjs && node tests/bowling.test.cjs && node tests/cut.test.cjs && node tests/duel.test.cjs && node tests/club.test.cjs && node tests/flight.test.cjs && node tests/holes.test.cjs && node tests/strings.cjs",
+    "test": "node tests/detect.test.cjs && node tests/tennis.test.cjs && node tests/lenient.test.cjs && node tests/throw.test.cjs && node tests/hook.test.cjs && node tests/bowl.test.cjs && node tests/bowling.test.cjs && node tests/cut.test.cjs && node tests/duel.test.cjs && node tests/club.test.cjs && node tests/flight.test.cjs && node tests/holes.test.cjs && node tests/replay.test.cjs && node tests/strings.cjs",
     "test:room": "node tests/room.test.cjs",
     "test:swing": "node tests/swing-play.cjs && node tests/swing-join.cjs",
     "test:game": "node tests/game-play.cjs 1 && node tests/game-keys.cjs",
     "test:bowl": "node tests/bowl-play.cjs && node tests/curve-play.cjs && node tests/bowl-keys.cjs && node tests/bowl-game.cjs 2 lanes && node tests/bowl-game.cjs 3 turns",
+    "test:replay": "node tests/replay-game.cjs && node tests/replay-phone.cjs",
     "test:golf": "node tests/golf-watch.cjs && node tests/golf-play.cjs && node tests/golf-play.cjs left",
     "test:sword": "node tests/sword-play.cjs && node tests/duel-keys.cjs && node tests/duel-game.cjs 2 && node tests/duel-game.cjs 3"
   },

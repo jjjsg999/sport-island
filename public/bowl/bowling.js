@@ -51,6 +51,7 @@ root.bowlMatch = function (o) {
   const HOLD = { strike: 2.7, spare: 2.3, some: 1.35, miss: 1.3, gutter: 1.3 };
   M.step = dt => {
     M.T += dt; if (M.over) return; for (const p of P) {
+      if (p.held) continue; // their own replay is on
       p.t += dt; if (p.state === 'aim' && !p.human) {
         if (p.swing < 0) { if (M.how === 'lanes' && score(p).frame > pace()) { p.t = 0; continue; } p.plan ||= plan(p, rnd); p.x = lerp(p.x, p.plan.x, 1 - Math.exp(-dt * 3.5)); if (p.t > p.wait) { p.swing = 0; p.x0 = p.x; } }
         else { p.swing += dt; p.x = lerp(p.x0, p.plan.x, min(1, p.swing / .5)); p.arm = armAt(p.swing); if (p.swing >= LET) { const w = { ...p.plan, rails: p.rails }; release(p, w); decide(p, w); } }
@@ -61,6 +62,8 @@ root.bowlMatch = function (o) {
       } else if (p.state === 'show') { p.at += dt; if (p.t > HOLD[p.kind]) onward(p); }
     }
   };
+  // While somebody sees their own throw again, nothing goes on for them. hurry: how long the result stays from now on, at most.
+  M.hold = (i, on) => { P[i].held = !!on; }; M.hurry = (i, s) => { const p = P[i]; if (p.state === 'show') p.t = max(p.t, HOLD[p.kind] - s); }; M.last = p => !!p.next && p.next.over && P.every(q => q === p || q.state === 'done');
   // A phone that went away: the computer bowls for it until it comes back.
   M.takeOver = (i, human) => { const p = P[i]; if (!p.was || p.human === human) return; p.human = human; if (p.state === 'aim') { p.swing = -1; p.t = 0; p.arm = 0; p.plan = null; } };
   return M;
