@@ -19,7 +19,7 @@ const skyM = new T.ShaderMaterial({ side: T.BackSide, depthWrite: false, fog: fa
 float h1(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5);}
 float ns(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h1(i),h1(i+vec2(1,0)),f.x),mix(h1(i+vec2(0,1)),h1(i+vec2(1,1)),f.x),f.y);}
 void main(){vec3 n=normalize(d);float h=pow(clamp(n.y*2.6,0.,1.),.7);vec3 c=mix(mix(b,c1,smoothstep(0.,.5,h)),a,smoothstep(.35,1.,h));float q=max(dot(n,normalize(s)),0.);c+=g*(pow(q,350.)*2.+pow(q,14.)*.35);
-vec2 p=vec2(n.x*sign(-n.z)*5.+n.y*5.+t*.004,n.y*21.-n.x*1.6);float f=ns(p)*.55+ns(p*2.3+7.)*.3+ns(p*5.1+3.)*.15;f=smoothstep(.46,.82,f)*smoothstep(.015,.09,n.y)*(1.-smoothstep(.3,.62,n.y));c=mix(c,k,f*m);gl_FragColor=vec4(c,1.);
+vec2 p=vec2(n.x*sign(-n.z)*5.+n.y*5.+t*.004,n.y*21.-n.x*1.6);float f=ns(p)*.55+ns(p*2.3+7.)*.3+ns(p*5.1+3.)*.15;f=smoothstep(.46,.82,f)*smoothstep(.015,.09,n.y)*(1.-smoothstep(.3,.62,n.y))*smoothstep(.02,.24,abs(n.z));c=mix(c,k,f*m);gl_FragColor=vec4(c,1.);
 #include <tonemapping_fragment>
 #include <colorspace_fragment>
 }` });
