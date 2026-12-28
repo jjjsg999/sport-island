@@ -39,6 +39,6 @@ body::before,body::after{content:"";position:fixed;left:0;right:0;height:0;backg
 <div id="re" class="edge" aria-hidden="true">Replay<small>Tap to skip</small></div><div id="wipe" aria-hidden="true"></div>
 <div id="load">Growing the grass…</div>
 <script>addEventListener('error', e => { const m = document.getElementById('load'), w = e.message || (e.target && e.target.src ? 'missing ' + e.target.src.split('/').pop() : ''); if (w) { m.classList.remove('off'); m.textContent = /webgl/i.test(w) ? 'This browser can’t draw 3D.' : 'Problem: ' + w; } }, true);</script>
-<script src="../vendor/three.min.js"></script><script src="../game/theme.js"></script><script src="../game/cast.js"></script><script src="../game/people.js"></script><script src="../game/replay.js"></script><script src="flight.js"></script><script src="holes.js"></script><script src="brain.js"></script><script src="golfer.js"></script><script src="course.js"></script><script src="watch.js"></script>
+<script src="../vendor/three.min.js"></script><script src="../game/theme.js"></script><script src="../game/cast.js"></script><script src="../game/people.js"></script><script src="../game/replay.js"></script><script src="flight.js"></script><script src="holes.js"></script><script src="brain.js"></script><script src="golfer.js"></script><script src="course.js"></script><script src="stage.js"></script><script src="watch.js"></script>
 </body>
 </html>

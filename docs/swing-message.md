@@ -25,7 +25,7 @@ Messages that matter carry `i`, a number that counts up, and `s`, the time they 
 | `{k:"swing", t, power, side, source}` | The moment a swing clearly starts. Sent once per swing, straight away |
 | `{k:"peak", t, power, side, top, before, way, dir}` | Follows each swing, once it is past top speed. Refines, never triggers. `way` is where the top of the phone pointed in the middle of the swing. `top` and `before` are the swing's and the take-back's speeds in degrees a second |
 | `{k:"turn", q:[x,y,z,w]}` | Phone's orientation, up to 60 times a second directly or 18 through the room, for the live racket |
-| `{k:"tap", q, c}` | A button was pressed. `c` names it when there are several. `sport.tennis`, `sport.bowl` and `sport.sword` pick a sport, `rails` turns this player's side rails on or off, and `guide` turns this player's guide on the court on or off |
+| `{k:"tap", q, c}` | A button was pressed. `c` names it when there are several. `sport.tennis`, `sport.bowl`, `sport.sword` and `sport.golf` pick a sport, `rails` turns this player's side rails on or off, and `guide` turns this player's guide on the court on or off |
 | `{k:"line", x}` | Bowling. Where the ball is lined up, in metres from the middle of the lane, while the finger slides |
 | `{k:"arm", a}` | Bowling. How far the arm has swung, in degrees: 0 while holding the ball, minus behind. The bowler on the TV copies it |
 | `{k:"face", a}` | Bowling. Which way the whole body is turned to aim, as an angle in radians to the right. Only for the arrows on the lane: the angle of the throw already has it |
@@ -35,6 +35,13 @@ Messages that matter carry `i`, a number that counts up, and `s`, the time they 
 | `{k:"cut", t, a, p}` | Swords. A slash, sent just after its fastest moment. `a` is the way the tip went in degrees, 0 to the right and 90 up. `p` is how hard, 0 to 1 |
 | `{k:"attack", on}` | Swords. The attack button is held, or let go. Without it everybody guards, with the sword where it points. A sword that points to the left or right takes small steps that way; the PC works that out from `blade` |
 | `{k:"point", a}` | Swords, only from phones without a motion sensor. Which way the sword is held: 0 right, 90 up, 180 left |
+| `{k:"aim", n, a, end}` | Golf. How far the player has slid the aim, in degrees to the right of what the caddie suggested. `n` is the shot it belongs to, as in every golf message. `end` when the finger lifts |
+| `{k:"club", n, d}` | Golf. The next club (`1`) or the one before (`-1`) |
+| the same `arm`, for golf | How far round the club is, in degrees: 0 at the ball, minus behind it, plus past it. The golfer on the TV copies it |
+| `{k:"set", n}` | Golf. The club rests behind the ball with a thumb on the glass |
+| `{k:"practice", n, power}` | Golf. A swing without a thumb on the glass. `power`: 1 is this player's full swing; a putt has `speed` instead, in metres a second |
+| `{k:"strike", n, power}` | Golf. The club meets the ball, straight away. A putt has `speed` |
+| `{k:"shot", n, power, start, bend, peak, back, thru}` | Golf. About a quarter of a second later, when the hands have shown what they meant, everything about that shot. `start` is in degrees to the right, `bend` from -1 (left) to 1. The ball is already on its way, and eases onto its real path |
 | `{k:"rtc", d}` | Setting up the direct link |
 
 - `t`: ms on the **PC's** clock (`performance.now()` of the PC page), worked out from the clock checks. This is when the swing happened, not when the message arrived.
@@ -59,6 +66,7 @@ During a replay the phones get a `hint` with the text "Replay" and the button "S
 | `{k:"hint", text, btn, sub, rows, small}` | Short line to show, such as "Your serve", with a button if `btn` is given, rows of choices `[[title, [[id, label, on, colour], ...]], ...]`, characters to pick from `cast: {me, taken}`, how easily to notice a swing `feel: {on, snap}`, and a small corner button. `guide`: true or false shows the switch for the guide on the court, and how it stands now |
 | the same `hint`, for bowling | `quiet`: do not listen for racket swings. `lane: {n, x, pins, tip}`: it is this player's go, with ball number `n`, lined up at `x`, and these pins standing. `rails`: shows the switch for side rails. `sports: [[id, name], ...]`: pictures to pick a sport from |
 | the same `hint`, for swords | `duel: {on, aim}`: this player is fighting. With `aim`, the phone is still being pointed at the TV before the round, and slashes don't count |
+| the same `hint`, for golf | `golf: {n, club, name, far, need, putt, real, swap, how, first}`: it is this player's shot, number `n`, with this club, `far` metres from the hole. `need` is how hard, as `power` or `speed` above; `how` says it in words. `real` is the harder way of playing, and `swap` is false when only one club will do |
 | `{k:"probe", n, gap}`, `{k:"report", text}` | Used by the swing test only |
 | `{k:"feel", kind}` | `"hit"`, `"perfect"`, `"miss"`, `"turn"` when it is your go, `"clang"` when two swords meet, or `"hurt"` when you are hit. The phone plays the sound |
 | `{k:"rtc", d}` | Setting up the direct link |

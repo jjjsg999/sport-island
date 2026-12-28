@@ -3,7 +3,7 @@
 'use strict';
 const D = Math.PI / 180, G = 9.81, { abs, min, max, hypot, sin, cos, sqrt, exp, sign } = Math, clamp = (v, a, b) => max(a, min(b, v));
 // v: how fast a full swing sends the ball off. loft: how steeply, in degrees. The distances that come out are close to a good amateur's.
-const CLUBS = { driver: { name: 'Driver', v: 66, loft: 13 }, iron: { name: 'Iron', v: 51, loft: 18 }, wedge: { name: 'Wedge', v: 35, loft: 34 }, putter: { name: 'Putter' } };
+const CLUBS = { driver: { name: 'Driver', v: 66, loft: 13 }, wood: { name: '3 wood', v: 59, loft: 15 }, iron: { name: '5 iron', v: 51, loft: 18 }, iron7: { name: '7 iron', v: 45.5, loft: 23 }, iron9: { name: '9 iron', v: 40, loft: 29 }, wedge: { name: 'Wedge', v: 35, loft: 34 }, putter: { name: 'Putter' } };
 // spring: how much of its fall a ball keeps when it bounces. slip: how much of its way forward. drag: how quickly it stops rolling, as a share of its weight.
 const LAND = { fairway: { spring: .36, slip: .68, drag: .16 }, rough: { spring: .22, slip: .45, drag: .42 }, green: { spring: .3, slip: .6, drag: .066 }, sand: { spring: .05, slip: .2, drag: .9 }, rock: { spring: .5, slip: .75, drag: .3 } };
 const AIR = .0045, LIFT = .0034, SIDE = .0024, HOLE = .054, STEP = 1 / 240, flat = () => ({ y: 0, sx: 0, sz: 0, kind: 'fairway' });

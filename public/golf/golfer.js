@@ -5,7 +5,7 @@
 const T = THREE, { sin, cos, PI, min, max, abs, exp, sqrt, atan2, sign } = Math, D = PI / 180, clamp = (v, a, b) => max(a, min(b, v)), lerp = (a, b, t) => a + (b - a) * t, smooth = (a, b, v) => { const t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); }, V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), X = V(1, 0, 0), NX = V(-1, 0, 0), BIG = .72, ARM = .42;
 const std = (c, r = .5, m = 0) => new T.MeshStandardMaterial({ color: c, roughness: r, metalness: m }), add = (p, g, m, x = 0, y = 0, z = 0, s) => { const o = new T.Mesh(g, m); o.position.set(x, y, z); if (s) Array.isArray(s) ? o.scale.set(...s) : o.scale.setScalar(s); o.castShadow = true; p.add(o); return o; };
 // How long each club is, in the toy's own measure. Woods are the longest and stand flattest.
-const LONG = { driver: 1.02, iron: .88, wedge: .82, putter: .78 };
+const LOOK = { wood: 'driver', iron7: 'iron', iron9: 'iron' }, LONG = { driver: 1.02, iron: .88, wedge: .82, putter: .78 };
 const steel = std(0xdfe5ea, .28, .35), dark = std(0x20242c, .45), white = std(0xffffff, .45), grip = std(0x2b2f38, .85), sph = new T.SphereGeometry(1, 24, 18), box = new T.BoxGeometry(1, 1, 1);
 // The clubs. In a head: -x is where the ball goes, y is up, -z is the toe.
 function clubs(col) {
@@ -55,7 +55,9 @@ root.golferFor = function (o) {
   }
   /* A whole swing. power: 0 to 1. onHit is called when the club meets the ball. */
   S.swing = (power, onHit, putt) => { S.mode = 'swing'; S.since = 0; S.power = power; S.putt = !!putt; S.hit = onHit; S.top = putt ? lerp(9, 34, clamp(power, 0, 1)) : lerp(38, 150, clamp((power - .12) / .8, 0, 1)); S.end = putt ? S.top * 1.15 : lerp(46, 150, clamp((power - .12) / .7, 0, 1)); S.times = putt ? [.72, .06, .34, .42] : [.95, .07, .27, .5]; S.mood = ''; S.watch = false; };
-  S.address = club => { if (club) S.club = club; S.mode = 'address'; S.since = 0; S.phi = 0; S.mood = ''; S.watch = false; };
+  // The rest of a swing that a real player has begun: from wherever the arms are, the last bit down to the ball, and through.
+  S.finish = (power, onHit, putt) => { const f = max(0, S.phi); S.swing(power, onHit, putt); S.since = S.times[0] + S.times[1] + S.times[2] * clamp((1 - min(1, f / S.top)) ** (1 / 2.3), .8, .97); };
+  S.address = club => { if (club) S.club = LOOK[club] || club; S.mode = 'address'; S.since = 0; S.phi = 0; S.mood = ''; S.watch = false; };
   S.rest = (mood, watch) => { S.mode = 'rest'; S.mood = mood || ''; S.watch = !!watch; };
   // Shown by hand: the arms this far round. down: on the way to the ball.
   S.pose = (f, down, putt) => { S.mode = 'pose'; S.phi = f; swing(f, P, down ? 1 : 0, 1, putt); mix(1, true); show(cur); };

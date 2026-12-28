@@ -9,8 +9,9 @@ const mul = (a, b) => [a[3] * b[0] + a[0] * b[3] + a[1] * b[2] - a[2] * b[1], a[
 // still, calm: slower than this for so many ms, with the club pointing down, is an address. again: how long it takes to change an address that has been taken already, so that a pause at the top of a putt is not one.
 // down: how far down the club must point, -1 is straight down. lead: how many ms before the club reaches the ball the shot is called, so that the sound comes on time. after: how long the hands are still watched.
 // turn: how far the club must move from the ball before it shows which way it swings.
+// look: how far past the ball, in degrees, the hands are read to see which way the ball should bend. own: how far a straight swing has turned them by then.
 // back, least: how far back and how fast a swing must be, for a full shot and for a putt. slip: a thumb that slips off the button this many ms before the ball still counts.
-const FEEL = { putt: false, hand: 1, still: [22, 6.5], calm: 190, again: 420, down: -.3, lead: 26, after: 260, back: [18, 3.5], least: [90, 13], slip: 900, turn: [14, 2.6] };
+const FEEL = { putt: false, hand: 1, still: [22, 6.5], calm: 190, again: 420, down: -.3, lead: 26, after: 260, back: [18, 3.5], least: [90, 13], slip: 900, turn: [14, 2.6], look: 100, own: 22 };
 
 root.clubReader = function (o = {}) {
   const S = { ...FEEL, ...o }; let trace = [], home = null, calm = 0, last = 0, u = 0, was = null, deep = 0, deepAt = 0, hit = null, held = false, letAt = -1e9, blocked = 0, told = false;
@@ -27,10 +28,12 @@ root.clubReader = function (o = {}) {
     let c = ball; for (let i = 1; i < trace.length; i++) { const p = trace[i - 1], n = trace[i]; if (n.t < ball - 160 || p.t > ball + 160) continue; const x = where(p.a), y = where(n.a); if (x < 0 && y >= 0 && y - x < 120) { c = lerp(p.t, n.t, -x / (y - x)); break; } }
     // Over a good stretch of the swing, because the readings of a phone never come quite on time.
     const h = S.putt ? 48 : 34; let peak = 0; for (let t = c - (S.putt ? 40 : 70); t <= c + 10; t += 10) peak = max(peak, speed(t, h)); const g = S.putt ? 60 : 24, a = at(c - g).a, b = at(c + g).a, v = [b[0] - a[0], b[1] - a[1], 0], right = home.f.map(k => k * S.hand), face = rolled(at(c).q);
-    return { t: c, peak: round(peak), back: round(deep), took: round(c - deepAt), face: round(face * 10) / 10, path: round(atan2(dot(v, right), dot(v, home.to)) / D * 10) / 10, roll: round((rolled(at(c + 40).q) - rolled(at(c - 40).q)) / .08), sure: home.sure, low: round(Math.asin(clamp(-home.a[2], -1, 1)) / D) };
+    // What the hands did on the way through. At the ball itself, hands that mean to bend it look much like hands that do not. A moment later they are far apart. So they are read again once the club is well past the ball, less what everybody's arms turn by themselves up there.
+    let far = 0, hands = rolled(at(c).q); for (let i = 1; i < trace.length; i++) { const p = trace[i - 1], n = trace[i]; if (n.t <= c) continue; const x = apart(p.a, home.a), y = apart(n.a, home.a); if (y >= S.look) { hands = rolled(at(lerp(p.t, n.t, clamp((S.look - x) / (y - x || 1), 0, 1))).q); far = S.look; break; } if (y > far) { far = y; hands = rolled(n.q); } }
+    return { t: c, peak: round(peak), back: round(deep), took: round(c - deepAt), thru: round(wrap(hands - max(0, far - 50) / 50 * S.own) * 10) / 10, face: round(face * 10) / 10, path: round(atan2(dot(v, right), dot(v, home.to)) / D * 10) / 10, roll: round((rolled(at(c + 40).q) - rolled(at(c - 40).q)) / .08), sure: home.sure, low: round(Math.asin(clamp(-home.a[2], -1, 1)) / D) };
   }
   return {
-    set: k => Object.assign(S, k), get feel() { return S; }, get ready() { return !!home && !hit; }, get home() { return home; }, get now() { return { where: was, back: deep }; },
+    set: k => Object.assign(S, k), get feel() { return S; }, get ready() { return !!home && !hit; }, get home() { return home; }, get now() { return { where: was, back: deep, way: home ? u : null }; },
     // The thumb on the button.
     hold(on, t) { if (held && !on) letAt = t; held = on; if (on) told = false; }, get held() { return held; },
     forget() { home = hit = null; calm = 0; told = false; },
@@ -46,13 +49,17 @@ root.clubReader = function (o = {}) {
   };
 };
 
-// What a swing asks of the ball. full: the speed that sends it the whole way for this player. real: the harder way of playing, where the path of the swing and the face of the club both count.
-// Everybody's hands roll a little; mid is where they are when nothing was meant. bend, most: how far they must roll beyond that before the ball bends at all, and for the most.
-const SHOT = { full: 850, mid: 0, bend: 16, most: 55, roll: .0335 };
+// What a swing asks of the ball. full: the speed that sends it the whole way for this player. real: the harder way of playing, where the path of the swing and the face of the club both count too.
+// mid: where this player's hands go when nothing is meant. bend, most: how far they must go beyond that before the ball bends at all, and for the most. need: on a putt, the speed that would just do.
+const SHOT = { full: 850, mid: 0, bend: 18, most: 64, roll: .031, need: 0, ease: .7 };
+// Nobody swings twice at the same speed. The easier way of playing evens out swings that are nearly full, so that a full swing goes the club's distance.
+const EVEN = [[0, 0], [.6, .6], [.7, .725], [.8, .855], [.9, .95], [1, 1], [1.12, 1.03]], even = p => { if (p <= .6) return p; let i = 1; while (i < EVEN.length - 1 && p > EVEN[i][0]) i++; const [a, b] = EVEN[i - 1], [c, d] = EVEN[i]; return b + (d - b) * min(1, (p - a) / (c - a)); };
 root.clubShot = function (m, o = {}) {
-  const S = { ...SHOT, ...o }; if (m.putt) return { putt: true, speed: m.peak * S.roll, start: S.real ? clamp((m.face - S.mid) * .12 + m.path * .06, -5, 5) : 0, bend: 0 };
-  const f = wrap(m.face - S.mid), power = clamp(m.peak / S.full, .08, 1.12); if (!S.real) return { power, start: 0, bend: sign(f) * clamp((abs(f) - S.bend) / (S.most - S.bend), 0, 1) };
-  return { power, start: clamp(f * .22 + m.path * .12, -14, 14), bend: clamp((f - m.path * .4) / S.most, -1, 1) };
+  const S = { ...SHOT, ...o };
+  // On an easy putt, whatever is too much or too little counts for less.
+  if (m.putt) { const v = m.peak * S.roll; return { putt: true, speed: S.need && !S.real ? S.need * (v / S.need) ** S.ease : v, start: S.real ? clamp((m.face - S.mid) * .12 + m.path * .06, -5, 5) : 0, bend: 0 }; }
+  const f = wrap((m.thru ?? m.face) - S.mid), power = clamp(m.peak / S.full, .08, 1.12), bend = sign(f) * clamp((abs(f) - S.bend) / (S.most - S.bend), 0, 1); if (!S.real) return { power: even(power), start: 0, bend };
+  return { power, start: clamp(wrap(m.face) * .16 + m.path * .12, -14, 14), bend: clamp((f - m.path * .4) / S.most, -1, 1) };
 };
 root.clubMaths = { mul, inv, turn, mix, wrap, apart };
 
