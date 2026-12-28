@@ -1,0 +1,50 @@
+# Music and jingles: how they plug in
+
+The game already announces every moment that music could need. A player in `public/game/music.js` listens and decides what to play. Nothing else has to change: until `globalThis.MUSIC` exists, the announcements go nowhere.
+
+```js
+globalThis.MUSIC = {
+  cue(name, data) {},  // something happened: the table below
+  audio(context) {},   // the game's AudioContext, after the first click or key on the PC. Called again on later clicks
+  rows: () => [],      // choices for the Settings page, on the TV and on the first player's phone: [[title, [[id, label, on], ...]], ...]. Every id starts with 'music.'
+  press(id) {},        // one of them was chosen
+  jingles: true        // real jingles play, so the game leaves out its own few notes for a strike, a spare, a good hole and a win
+};
+```
+
+Files: put audio in `public/audio/` and everything else in `public/game/music.js`. It loads just before `main.js`.
+
+## Signals
+
+`mine` and `won` are true when it was a real player, not the computer. Signals stop while the menu shows its demonstration game, apart from `scene`, `join` and `leave`.
+
+| Signal | Data | When |
+|---|---|---|
+| `scene` | `phase, sport, paused, replay, highlights` | Any of these changed. `phase`: `pick` (choosing a sport), `menu` (that sport's menu), `warm` (tennis warm-up), `match`, `end` (final score). `replay`: a replay fills the TV |
+| `join` | `n, who` | A phone joined as player `n`, with the character `who`. Once for each visit, not for a short loss of connection |
+| `leave` | `n` | A phone has been gone for 5 seconds |
+| `tennis.start` | `people` | The match begins |
+| `tennis.serve` | `points, games, deuce, gamePoint` | Before each serve, except the very first |
+| `tennis.rally` | | The serve is hit. From here to the next `tennis.point`, only the game's own sounds |
+| `tennis.point` | `mine, why` | `why`: `net`, `out`, `winner` or `ace` |
+| `tennis.game` | `mine, games` | A game is won |
+| `tennis.end` | `won` | The final score |
+| `bowl.start` | `people` | The game begins |
+| `bowl.turn` | `mine` | The next bowler, when people take turns |
+| `bowl.release` | `mine` | The ball leaves the hand |
+| `bowl.result` | `kind, streak, down, mine` | `kind`: `strike`, `spare`, `gutter`, `miss` or `some`. `streak`: strikes in a row |
+| `bowl.end` | `won, score` | The final score |
+| `sword.round` | `round` | The fighters face each other |
+| `sword.fight` | | "Fight!" |
+| `sword.level` | `level` | How tense it is: 0 as the round starts, 1 after a hit, 2 after four hits, 3 with somebody's back to the edge. It can also go down |
+| `sword.hit` | `mine` | A slash lands |
+| `sword.fall` | `mine, last` | Somebody falls and the round is over. `last`: so is the duel |
+| `sword.end` | `won` | The final score |
+| `golf.hole` | `hole, par` | The camera flies over the hole, for about 6 seconds. It can be skipped |
+| `golf.shot` | `mine, putt` | The ball is struck. From here to `golf.landed`, only the game's own sounds |
+| `golf.landed` | `mine, wet, putt, holed, left` | The ball has stopped. `left`: metres to the hole |
+| `golf.holed` | `mine, shots, par` | In the hole. `shots - par` picks the jingle; `shots` 1 is a hole in one |
+| `golf.card` | | The table of scores between two holes, for 4 seconds |
+| `golf.end` | `won, over` | The final score. `over`: shots over par |
+
+`tests/replay-game.cjs tennis 1 --cues` (or `bowl 1`, `sword 1`) and `tests/golf-game.cjs` play whole matches and list what a player would hear about.

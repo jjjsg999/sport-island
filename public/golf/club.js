@@ -23,6 +23,8 @@ root.clubReader = function (o = {}) {
   const where = a => atan2(dot(a, home.line), dot(a, home.a)) / D;
   const at = t => { let i = trace.findIndex(p => p.t >= t); if (i < 0) i = trace.length - 1; if (!i) return trace[0]; const a = trace[i - 1], b = trace[i], k = clamp((t - a.t) / max(1, b.t - a.t), 0, 1), q = mix(a.q, b.q, k); return { t, q, a: turn(q, [0, 1, 0]) }; }, speed = (t, h) => { const a = at(t - h), b = at(t + h); return apart(a.a, b.a) / (2 * h) * 1000; };
   const rolled = q => { const r = mul(q, inv(home.q)), c = dot(r, home.a); return wrap(2 * atan2(c, r[3]) / D); }; // the hands, about the shaft: plus opens the face to the right
+  // How far a putt was taken back: from the ball, back in time along the way the club came, until it is nearly at the ball again. This needs no line and no address, which a small waggle before the stroke can spoil.
+  function stretch(t) { let i = trace.length - 1; while (i > 0 && trace[i].t > t) i--; const ball = at(t).a; let top = 0; for (; i >= 0; i--) { const d = apart(trace[i].a, ball); if (d > top) top = d; else if (top > 1.5 && d < top * .4) break; } return round(top * 10) / 10; }
   // Everything about a swing, once it is over. ball: when the club met the ball.
   function measure(ball) {
     let c = ball; for (let i = 1; i < trace.length; i++) { const p = trace[i - 1], n = trace[i]; if (n.t < ball - 160 || p.t > ball + 160) continue; const x = where(p.a), y = where(n.a); if (x < 0 && y >= 0 && y - x < 120) { c = lerp(p.t, n.t, -x / (y - x)); break; } }
@@ -30,7 +32,7 @@ root.clubReader = function (o = {}) {
     const h = S.putt ? 48 : 34; let peak = 0; for (let t = c - (S.putt ? 40 : 70); t <= c + 10; t += 10) peak = max(peak, speed(t, h)); const g = S.putt ? 60 : 24, a = at(c - g).a, b = at(c + g).a, v = [b[0] - a[0], b[1] - a[1], 0], right = home.f.map(k => k * S.hand), face = rolled(at(c).q);
     // What the hands did on the way through. At the ball itself, hands that mean to bend it look much like hands that do not. A moment later they are far apart. So they are read again once the club is well past the ball, less what everybody's arms turn by themselves up there.
     let far = 0, hands = rolled(at(c).q); for (let i = 1; i < trace.length; i++) { const p = trace[i - 1], n = trace[i]; if (n.t <= c) continue; const x = apart(p.a, home.a), y = apart(n.a, home.a); if (y >= S.look) { hands = rolled(at(lerp(p.t, n.t, clamp((S.look - x) / (y - x || 1), 0, 1))).q); far = S.look; break; } if (y > far) { far = y; hands = rolled(n.q); } }
-    return { t: c, peak: round(peak), back: round(deep), took: round(c - deepAt), thru: round(wrap(hands - max(0, far - 50) / 50 * S.own) * 10) / 10, face: round(face * 10) / 10, path: round(atan2(dot(v, right), dot(v, home.to)) / D * 10) / 10, roll: round((rolled(at(c + 40).q) - rolled(at(c - 40).q)) / .08), sure: home.sure, low: round(Math.asin(clamp(-home.a[2], -1, 1)) / D) };
+    return { t: c, peak: round(peak), back: S.putt ? stretch(c) : round(deep), took: round(c - deepAt), thru: round(wrap(hands - max(0, far - 50) / 50 * S.own) * 10) / 10, face: round(face * 10) / 10, path: round(atan2(dot(v, right), dot(v, home.to)) / D * 10) / 10, roll: round((rolled(at(c + 40).q) - rolled(at(c - 40).q)) / .08), sure: home.sure, low: round(Math.asin(clamp(-home.a[2], -1, 1)) / D) };
   }
   return {
     set: k => Object.assign(S, k), get feel() { return S; }, get ready() { return !!home && !hit; }, get home() { return home; }, get now() { return { where: was, back: deep, way: home ? u : null }; },
@@ -39,11 +41,11 @@ root.clubReader = function (o = {}) {
     forget() { home = hit = null; calm = 0; told = false; },
     // One reading. Returns nothing, or: ready, the club rests behind the ball and the thumb is on the button. hit or whoosh, the club reaches the ball, with or without the button. shot or practice, everything about it, a moment later.
     orient(t, q) {
-      const a = turn(q, [0, 1, 0]), p = trace.find(k => t - k.t < 34) || trace.at(-1), dt = last ? t - last : 16; last = t; trace.push({ t, q, a }); while (trace.length > 2 && t - trace[0].t > 3200) trace.shift(); if (!p || t - p.t < 8) return null; const v = apart(p.a, a) / (t - p.t) * 1000;
+      const a = turn(q, [0, 1, 0]), p = trace.find(k => t - k.t < 34) || trace[trace.length - 1], dt = last ? t - last : 16; last = t; trace.push({ t, q, a }); while (trace.length > 2 && t - trace[0].t > 3200) trace.shift(); if (!p || t - p.t < 8) return null; const v = apart(p.a, a) / (t - p.t) * 1000;
       if (hit) { if (t - hit.t < S.after) return null; const m = { ...measure(hit.t), k: hit.real ? 'shot' : 'practice', putt: S.putt }; m.looked = home.q; hit = null; blocked = t + 350; deep = 0; u = where(a); was = u; return m; }
       const far = S.putt ? trace.find(k => t - k.t < 110) || p : p; calm = apart(far.a, a) / max(8, t - far.t) * 1000 < both('still') * (home && t - home.t < 9000 ? 1 : 2) ? calm + dt : 0; /* a putt goes back so slowly that it takes a longer look to tell it from standing still */ if (a[2] < S.down && calm > (home && t - home.t < 9000 && deep > 1.5 ? S.again : S.calm)) { address(t, q); if (held && !told) { told = true; return { k: 'ready', t }; } return null; }
       if (!home) return null; if (!home.set) { if (apart(a, home.a) > S.turn[S.putt ? 1 : 0]) settle(a); if (!home.set && !home.sure) return null; } const w = where(a), step = wrap(w - was); u += step; was = w; if (-u > deep) { deep = -u; deepAt = t; } const x = where(p.a), rate = wrap(w - x) / (t - p.t) * 1000;
-      if (t > blocked && deep >= both('back') && dot(a, home.a) > .3 && x < 0 && rate >= both('least') && w + rate * S.lead / 1000 >= 0 && w < 60) { hit = { t: t - w / rate * 1000, real: held || t - letAt < S.slip }; return { k: hit.real ? 'hit' : 'whoosh', t, peak: round(v) }; }
+      if (t > blocked && deep >= both('back') && dot(a, home.a) > .3 && x < 0 && rate >= both('least') && w + rate * S.lead / 1000 >= 0 && w < 60) { hit = { t: t - w / rate * 1000, real: held || t - letAt < S.slip }; return { k: hit.real ? 'hit' : 'whoosh', t, peak: round(v), back: S.putt ? stretch(t) : round(deep) }; }
       return null;
     }
   };
@@ -51,13 +53,16 @@ root.clubReader = function (o = {}) {
 
 // What a swing asks of the ball. full: the speed that sends it the whole way for this player. real: the harder way of playing, where the path of the swing and the face of the club both count too.
 // mid: where this player's hands go when nothing is meant. bend, most: how far they must go beyond that before the ball bends at all, and for the most. need: on a putt, the speed that would just do.
-const SHOT = { full: 850, mid: 0, bend: 18, most: 64, roll: .031, need: 0, ease: .7 };
+const SHOT = { full: 850, mid: 0, bend: 18, most: 64, need: 0, ease: .7 };
+// How fast a putt leaves. A flick of the wrists can be quick over a very short way, and that is a small stroke, not a strong one: so how far the club went back counts as well as its speed. swing: the usual speed for each degree of that.
+// at, speed: a stroke of 122 degrees a second is a putt of 10 metres. Smaller ones fall away faster than in a straight line, because hands cannot make the smallest strokes as slowly as the ball would need.
+const PUTT = { swing: 3, at: 122, speed: 3.85, curve: 1.4 }, stroke = m => { const e = m.back == null ? m.peak : min(m.peak, Math.sqrt(m.peak * PUTT.swing * m.back)), k = e / PUTT.at; return PUTT.speed * (k < 1 ? k ** PUTT.curve : k); };
 // Nobody swings twice at the same speed. The easier way of playing evens out swings that are nearly full, so that a full swing goes the club's distance.
 const EVEN = [[0, 0], [.6, .6], [.7, .725], [.8, .855], [.9, .95], [1, 1], [1.12, 1.03]], even = p => { if (p <= .6) return p; let i = 1; while (i < EVEN.length - 1 && p > EVEN[i][0]) i++; const [a, b] = EVEN[i - 1], [c, d] = EVEN[i]; return b + (d - b) * min(1, (p - a) / (c - a)); };
 root.clubShot = function (m, o = {}) {
   const S = { ...SHOT, ...o };
   // On an easy putt, whatever is too much or too little counts for less.
-  if (m.putt) { const v = m.peak * S.roll; return { putt: true, speed: S.need && !S.real ? S.need * (v / S.need) ** S.ease : v, start: S.real ? clamp((m.face - S.mid) * .12 + m.path * .06, -5, 5) : 0, bend: 0 }; }
+  if (m.putt) { const v = stroke(m); return { putt: true, speed: S.need && !S.real ? S.need * (v / S.need) ** S.ease : v, start: S.real ? clamp((m.face - S.mid) * .12 + m.path * .06, -5, 5) : 0, bend: 0 }; }
   const f = wrap((m.thru ?? m.face) - S.mid), power = clamp(m.peak / S.full, .08, 1.12), bend = sign(f) * clamp((abs(f) - S.bend) / (S.most - S.bend), 0, 1); if (!S.real) return { power: even(power), start: 0, bend };
   return { power, start: clamp(wrap(m.face) * .16 + m.path * .12, -14, 14), bend: clamp((f - m.path * .4) / S.most, -1, 1) };
 };
@@ -71,6 +76,6 @@ root.clubTrace = {
   pack(raw, ball, looked) { let out = write(looked), i = 0; for (const d of TIMES) { const t = ball + d; while (i < raw.length - 2 && raw[i + 1].t < t) i++; const a = raw[i], b = raw[i + 1] || a; out += write(mix(a.q, b.q, clamp((t - a.t) / max(1, b.t - a.t), 0, 1))); } return out; },
   unpack(text) { const q = text.match(/.{6}/g).map(read); return { looked: q[0], raw: q.slice(1).map((q, i) => ({ t: 5000 + TIMES[i], q })), ball: 5000 }; },
   // What the reader makes of it now, with the phone resting at the address first.
-  replay(text, feel) { const { looked, raw } = root.clubTrace.unpack(text), d = root.clubReader(feel); d.hold(true, 0); const got = {}; for (let t = raw[0].t - 700; t < raw[0].t - 100; t += 16) d.orient(t, looked); for (let i = 1; i < raw.length; i++) for (let k = 0; k < 2; k++) { const u = k / 2, g = d.orient(lerp(raw[i - 1].t, raw[i].t, u), mix(raw[i - 1].q, raw[i].q, u)); if (g) got[g.k] ||= g; } return got; }
+  replay(text, feel) { const { looked, raw } = root.clubTrace.unpack(text), d = root.clubReader(feel); d.hold(true, 0); const got = {}; for (let t = raw[0].t - 700; t < raw[0].t - 100; t += 16) d.orient(t, looked); for (let i = 1; i < raw.length; i++) for (let k = 0; k < 2; k++) { const u = k / 2, g = d.orient(lerp(raw[i - 1].t, raw[i].t, u), mix(raw[i - 1].q, raw[i].q, u)); if (g) got[g.k] = got[g.k] || g; } return got; }
 };
 })(globalThis);

@@ -1,7 +1,7 @@
 // game.js: duels on the TV. main.js looks after joining, the menu and the phones for every sport, and hands duels over to this.
 globalThis.SWORDGAME = function (host) {
 'use strict';
-const { $, opt, seats, here, lead, tell, feel, snd, lookOf, guided, save } = host, { min, max, abs, cos, sin, PI, hypot, random: Q } = Math, clamp = (v, a, b) => max(a, min(b, v)), el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
+const { $, opt, seats, here, lead, tell, feel, snd, lookOf, guided, save, cue, jingles } = host, { min, max, abs, cos, sin, PI, hypot, random: Q } = Math, clamp = (v, a, b) => max(a, min(b, v)), el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
 const B = opt.sword = { level: 0, wins: 2, place: 'hangar', time: 'sunset', light: 'low', ...opt.sword }, CPUS = ['kai', 'mei', 'bruno'], COATS = { kai: '#46a0c8', mei: '#e77fa8', bruno: '#3a9a55' }; let M = null, map = [], demo = true, timer = 0, see = null; const best = REPLAY.reel(); const keys = { hold: false, way: 90 };
 
 /* ---- sound ---- */
@@ -37,6 +37,7 @@ function startDemo() { clearTimeout(timer); demo = true; hud(false); const a = Q
 function start() { best.clear(); see = null; const p = people(), list = p.map(f => ({ f, o: lookOf(f), color: f.color, blade: shade(f) })); if (p.length === 1) list.push({ blade: list[0].blade === 'red' ? 'blue' : 'red', o: RIVALS[CPUS[B.level]], color: COATS[CPUS[B.level]], level: B.level }); demo = false; clearTimeout(timer); keys.hold = false; keys.way = 90; begin(list, { wins: B.wins }); for (const f of here()) f.told = ''; advise(); }
 function event(k, d) {
   DUELSTAGE.tell(k, d); if (demo) { if (k === 'over') timer = later(1200, () => demo && host.phase() === 'menu' && startDemo()); return; } const f = i => map[i].f;
+  if (k === 'intro') { traded = 0; cue('sword.round', { round: M.round }); } if (k === 'fight') cue('sword.fight'); if (k === 'hit') { traded++; cue('sword.hit', { mine: !!f(d.f.i) }); } if (k === 'fall') cue('sword.fall', { mine: !!f(d.w.i), last: !!d.done });
   if (k === 'intro') { board(); word(M.need > 1 || M.many ? 'Round ' + M.round : 'Ready?', false, M.f.some(q => q.p.human && f(q.i).motion) ? 'Point your sword at the TV' : M.round === 1 && M.f.some(q => q.p.human && f(q.i).keys) ? 'Hold space and press an arrow to slash. Left and right alone step' : ''); S.gong(); advise(); } if (k === 'fight') { word('Fight!', true); later(800, () => M && M.state === 'fight' && word('')); S.fight(); advise(); }
   if (k === 'cut') { S.cut(d.power); if (d.f.p.human) d.f.swing = { a: d.angle, t: M.T }; } if (k === 'tell') S.tell(); if (k === 'step') S.step(); if (k === 'hit') { S.hit(d.power); hurt(d.g); snd.cheer(.18); feel(f(d.f.i), 'hit'); feel(f(d.g.i), 'hurt'); } if (k === 'block') { S.block(); feel(f(d.f.i), 'clang'); feel(f(d.g.i), 'perfect'); if (!many()) d.g.p.human ? word('Blocked!', true) : word('Blocked', false, 'Slash along their sword to get past it'); else word('Blocked!', true, '', DUELSTAGE.views > 1 ? M.f.indexOf(d.g) : 0); later(750, () => M && M.state === 'fight' && word('')); } if (k === 'clash') { S.block(); feel(f(d.f.i), 'clang'); feel(f(d.g.i), 'clang'); }
   if (k === 'fall') { board(); const w = d.w.i, me = !many() && map.length === 2; word(''); see = { people: !!f(w), last: d.done, say: () => M && M.state === 'fall' && word(me && f(w) ? 'You win the round!' : `${nameOf(w)} wins the round${f(w) ? '!' : ''}`, !!f(w), '', null, true) }; f(w) ? snd.cheer(.9) : snd.aww(); advise(); }
@@ -45,7 +46,7 @@ function event(k, d) {
 // The round's last blow, again, once whoever fell has landed. The one that decides the match is kept for the highlights, which follow at once.
 const heardAgain = a => { if (a.k === 'hit') { snd.slow('hit', a.power || .4); } else if (a.k === 'land') a.wet ? S.splash() : S.thump(); else S.block(); };
 function again() { const q = see; see = null; const clip = DUELSTAGE.clip(), score = clip ? REPLAY.RULES.sword({ people: q.people, power: clip.power }) : 0; if (clip) best.add(clip, score, q.last && q.people); if (!(clip && !q.last && REPLAY.wants(host.replays(), score) && host.replay(DUELSTAGE.film(clip, heardAgain), q.say))) q.say(); }
-function finish({ order }) { const w = order[0], h = $('card').querySelector('h2'); $('duelbar').replaceChildren(); $('duelnext').hidden = true; h.textContent = !many() ? map[w.i].f ? 'You win!' : `${nameOf(w.i)} wins!` : `${nameOf(w.i)} wins!`; $('card').querySelector('p').textContent = order.map(p => `${nameOf(p.i)}: ${p.wins} round${p.wins === 1 ? '' : 's'}, ${p.hits} hit${p.hits === 1 ? '' : 's'}, ${p.blocks} block${p.blocks === 1 ? '' : 's'}`).join('\n'); S.win(); snd.cheer(1); }
+function finish({ order }) { const w = order[0], h = $('card').querySelector('h2'); $('duelbar').replaceChildren(); $('duelnext').hidden = true; h.textContent = !many() ? map[w.i].f ? 'You win!' : `${nameOf(w.i)} wins!` : `${nameOf(w.i)} wins!`; $('card').querySelector('p').textContent = order.map(p => `${nameOf(p.i)}: ${p.wins} round${p.wins === 1 ? '' : 's'}, ${p.hits} hit${p.hits === 1 ? '' : 's'}, ${p.blocks} block${p.blocks === 1 ? '' : 's'}`).join('\n'); cue('sword.end', { won: !!map[w.i].f }); jingles() || S.win(); snd.cheer(1); }
 
 /* ---- the phones ---- */
 const playerOf = f => { const i = map.findIndex(q => q.f === f); return i < 0 || demo ? null : M.players[i]; };
@@ -67,7 +68,10 @@ const away = (f, back) => { const p = playerOf(f); if (p) { M.takeOver(p.i, back
 const ARROWS = { ArrowRight: 0, ArrowUp: 90, ArrowLeft: 180, ArrowDown: -90 };
 function keyed(e, down) { const f = seats.find(s => s && s.keys && s.here), p = f && playerOf(f); if (!p) return false; const me = M.of(p.i), a = ARROWS[e.key]; if (e.key === ' ' || e.key === 'Shift') { keys.hold = down; if (down) keys.way = 90; M.arm(p.i, down); if (me) me.held = keys.way; return true; } if (a == null) return false; if (down && keys.hold) { if (!e.repeat) M.cut(p.i, a, .5); return true; } if (down) keys.way = a % 180 ? 90 : a; else if (keys.way === a) keys.way = 90; if (me) me.held = keys.way; return true; }
 
+// How tense the round is, for the music: 0 as it begins, 1 once a hit has landed, 2 after four, 3 when somebody has their back to the edge.
+let traded = 0, tense = -1; function heat() { const v = demo || !M || M.state !== 'fight' ? -1 : min(...M.f.map(q => M.behind(q))) < .7 ? 3 : traded > 3 ? 2 : traded ? 1 : 0; if (v !== tense) { tense = v; if (v >= 0) cue('sword.level', { level: v }); } }
 function frame(t, dt) {
+  heat();
   const go = host.paused() ? 0 : dt; if (go) { for (const f of M.f) pose(f, go); for (let n = max(1, Math.ceil(go / .017)), i = 0; i < n; i++) M.step(go / n); if (!demo && see && M.state === 'fall' && M.t >= DUELSTAGE.FACE) again(); }
   plan(); DUELSTAGE.draw(t, dt, { menu: demo, shift: demo && innerWidth > innerHeight ? .3 : 0, paused: !go, guide: f => !many() && map[f.i].f && guided(map[f.i].f), land: wet => { if (!demo) wet ? S.splash() : S.thump(); } });
 }

@@ -24,11 +24,11 @@ root.phoneLink = function (o) {
       mine.onicecandidate = e => e.candidate && net.send({ k: 'rtc', d: { ice: e.candidate } });
       mine.ondatachannel = e => { dc = e.channel; dc.onmessage = q => got(parse(q.data), 'direct'); dc.onopen = () => { burst = 12; clearTimeout(timer); ping(); }; };
       await mine.setRemoteDescription(d.offer); for (const c of mine.early || []) await mine.addIceCandidate(c); await mine.setLocalDescription(await mine.createAnswer()); net.send({ k: 'rtc', d: { answer: mine.localDescription } });
-    } else if (d.ice && pc) { if (pc.remoteDescription) await pc.addIceCandidate(d.ice); else (pc.early ||= []).push(d.ice); }
+    } else if (d.ice && pc) { if (pc.remoteDescription) await pc.addIceCandidate(d.ice); else (pc.early = pc.early || []).push(d.ice); }
   }
   const pcTime = (t = now()) => t + (best ? best.off : 0);
   return {
-    direct, pcTime, trip: () => best ? best.trip : null,
+    direct, pcTime, up: () => net.ready(), trip: () => best ? best.trip : null,
     send(m) { net.send(m); },
     // Matters: goes both ways, numbered so the PC can drop the copy.
     sure(m) { const s = JSON.stringify({ ...m, i: ++seq, s: pcTime() }); if (direct()) dc.send(s); net.send(JSON.parse(s)); },

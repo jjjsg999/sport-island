@@ -14,6 +14,7 @@ Tennis comes first, then bowling, swordplay and golf, all set in Hong Kong.
 | Replays | `public/game/replay.js` is shared by every sport: slow motion, the tape that keeps the last seconds, what counts as a best moment (`RULES`), the highlights, and showing them. Tennis makes its replays in `show.js` and `main.js`, bowling in `public/bowl/again.js` and `stage.js`, swords in `public/sword/ring.js`, golf in `public/golf/stage.js`. On the golf page and the bowling phone test, `?replays=every` or `off` changes when they come |
 | `public/vendor/` | Three.js for drawing and Rapier for the pins |
 | `docs/swing-message.md` | The messages that both halves agree on |
+| `docs/music.md` | What the game tells a music player, and how to plug one in |
 | `docs/aiming.md` | How aiming works, version by version, and how to go back |
 
 Every colour is in `public/game/theme.js`, one set for each court: Garden Lawn and Blue Hard Court. `node tools/looks.cjs <folder>` takes pictures of both.

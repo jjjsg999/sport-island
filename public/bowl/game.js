@@ -2,7 +2,7 @@
 
 globalThis.BOWLGAME = function (host) {
 'use strict';
-const { $, opt, seats, here, lead, tell, feel, snd, lookOf, guided, save, load } = host, { min, max, abs, round } = Math, clamp = (v, a, b) => max(a, min(b, v)), el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
+const { $, opt, seats, here, lead, tell, feel, snd, lookOf, guided, save, load, cue, jingles } = host, { min, max, abs, round } = Math, clamp = (v, a, b) => max(a, min(b, v)), el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
 const B = opt.bowl = { how: 'turns', frames: 10, place: 'roof', sound: 'heavy', alone: 1, party: 0, ...opt.bowl }, rails = load('si.rails', {}), bests = load('si.bests', {}), CPUS = ['kai', 'mei', 'bruno'], COATS = { kai: '#46586b', mei: '#e77fa8', bruno: '#3a9a55' };
 let M = null, map = [], demo = true, lane = null, laneFor = null, timer = 0; const best = REPLAY.reel(); const key = { left: 0, right: 0, down: 0, up: 0 };
 
@@ -43,15 +43,15 @@ function hud(on) { $('bowl').hidden = !on; $('bowlturn').hidden = true; if (!on)
 function start() {
   best.clear();
   const p = people(), c = withCpu(p.length), list = p.map(f => ({ f, o: lookOf(f), color: f.color })); if (c) list.push({ o: RIVALS[CPUS[c - 1]], color: COATS[CPUS[c - 1]], level: c - 1 });
-  demo = false; clearTimeout(timer); begin(list, { frames: B.frames, how: list.length > 1 ? B.how : 'turns' }); board(); for (const f of here()) f.told = ''; advise(); if (M.how === 'turns' && list.length > 1) banner(M.players[0]);
+  cue('bowl.start', { people: list.filter(q => q.f).length }); demo = false; clearTimeout(timer); begin(list, { frames: B.frames, how: list.length > 1 ? B.how : 'turns' }); board(); for (const f of here()) f.told = ''; advise(); if (M.how === 'turns' && list.length > 1) banner(M.players[0]);
 }
 function event(k, d) {
   BOWLSTAGE.tell(k, d); const p = d.p, q = p && map[p.i]; if (demo) { if (k === 'over') timer = setTimeout(() => demo && host.phase() === 'menu' && startDemo(), 3500); return; }
-  if (k === 'turn' && !d.first) { banner(p); chime([660, 880]); feel(q.f, 'turn'); } if (k === 'aim') { word(p.i, ''); board(); advise(); }
+  if (k === 'release') cue('bowl.release', { mine: !!q.f }); if (k === 'result') cue('bowl.result', { kind: d.kind, streak: d.streak || 0, down: d.down, mine: !!q.f }); if (k === 'turn' && !d.first) { cue('bowl.turn', { mine: !!q.f }); banner(p); chime([660, 880]); feel(q.f, 'turn'); } if (k === 'aim') { word(p.i, ''); board(); advise(); }
   if (k === 'release') { thud(); advise(); } if (k === 'crash') { const s = pins(); if (s && d.r) s.crash(d.r); if (d.r && d.r.gutter) beep(150, 70, .3, .4); }
   if (k === 'result') {
     const strike = d.kind === 'strike', good = strike || d.kind === 'spare', text = strike ? ROW[d.streak] || d.streak + ' in a row!' : d.kind === 'spare' ? 'Spare!' : d.kind === 'gutter' ? 'Gutter' : d.kind === 'miss' ? 'Missed' : String(d.down), c = p.o.spin || 0;
-    word(p.i, text, good, !many() && q.f ? `${round(p.o.speed * 3.6)} km/h${abs(c) < .06 ? '' : `, curving ${c < 0 ? 'left' : 'right'}`}` : ''); p.said = text; if (strike) { chime([523, 659, 784, 1047]); snd.cheer(q.f ? 1 : .4); } else if (d.kind === 'spare') { chime([660, 880, 1175]); snd.cheer(.5); } else if (d.kind === 'gutter' && q.f) snd.aww(); feel(q.f, strike ? 'perfect' : good ? 'hit' : 'none'); board(); advise();
+    word(p.i, text, good, !many() && q.f ? `${round(p.o.speed * 3.6)} km/h${abs(c) < .06 ? '' : `, curving ${c < 0 ? 'left' : 'right'}`}` : ''); p.said = text; if (strike) { jingles() || chime([523, 659, 784, 1047]); snd.cheer(q.f ? 1 : .4); } else if (d.kind === 'spare') { jingles() || chime([660, 880, 1175]); snd.cheer(.5); } else if (d.kind === 'gutter' && q.f) snd.aww(); feel(q.f, strike ? 'perfect' : good ? 'hit' : 'none'); board(); advise();
     // The best throws are shown again. The one that ends the game is kept for the highlights, which follow at once.
     const r = p.r, fresh = r.spots.length === 10, score = REPLAY.RULES.bowl({ people: !!q.f, kind: d.kind, streak: d.streak, fresh, left: r.left, had: r.spots }), last = M.last(p); p.see = null;
     if (r.frames.length && r.down.length) { const clip = BOWLSTAGE.clip(p.i); best.add(clip, score, last && score > 0); if (!last && REPLAY.wants(host.replays(), score)) p.see = clip; }
@@ -61,7 +61,7 @@ function event(k, d) {
 function finish(order) {
   M.players.forEach(p => { word(p.i, ''); column(p, false); }); const top = order[0], tie = order.filter(q => q.total === top.total), humans = map.filter(q => q.f), h = $('card').querySelector('h2'), me = humans.length === 1 && map[top.p.i] === humans[0]; const news = []; for (const q of order) { const f = map[q.p.i].f; if (!f) continue; const b = bests[f.id] ||= {}, was = b[M.N] || 0; if (q.total > was) { b[M.N] = q.total; if (was) news.push(`New best for ${nameOf(map[q.p.i])}!`); } } save('si.bests', bests);
   h.textContent = order.length === 1 ? `Score ${top.total}` : tie.length > 1 ? 'It’s a draw!' : me ? 'You win!' : `${nameOf(map[top.p.i])} wins!`; $('card').querySelector('p').textContent = [...(order.length > 1 ? order.map((q, i) => `${i + 1}. ${nameOf(map[q.p.i])}: ${q.total}`) : [`${top.p.strikes} strike${top.p.strikes === 1 ? '' : 's'}, ${top.p.spares} spare${top.p.spares === 1 ? '' : 's'}`, ...(news.length || humans.length !== 1 ? [] : [`Best so far: ${bests[humans[0].f.id][M.N]}`])]), ...news].join('\n');
-  if (humans.length) { snd.cheer(1); chime([523, 659, 784, 1047]); }
+  cue('bowl.end', { won: !!map[top.p.i].f, score: top.total }); if (humans.length) { snd.cheer(1); jingles() || chime([523, 659, 784, 1047]); }
 }
 
 // A throw again. When people take turns it fills the TV; side by side, it stays in that player's own column and nobody else has to stop.

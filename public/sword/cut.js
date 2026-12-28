@@ -17,7 +17,7 @@ root.swordReader = function (o = {}) {
   const S = { ...FEEL, ...o }; let face = [0, 1], hist = [], st = null, cut = null, last = 0, uP = null, now = { p: [0, 0, 1], v: 0 };
   const see = v => [v[0] * face[1] - v[1] * face[0], v[2], v[0] * face[0] + v[1] * face[1]]; // to the player's right, up, and ahead
   const set = v => { const n = hypot(v[0], v[1]); if (n > .35) { const f = [v[0] / n, v[1] / n], c = Math.cos, a = face; face = f; if (hypot(f[0] - a[0], f[1] - a[1]) > .02) { hist = []; st = null; } } };
-  const close = () => { const s = st; st = null; const e = s.pts.at(-1), z = way(s); return { k: 'stroke', t: s.t, took: round(e.t - s.t), peak: round(s.peak), arc: round(s.arc), angle: z, way: name(z), read: s.read || 'no' }; };
+  const close = () => { const s = st; st = null; const e = s.pts[s.pts.length - 1], z = way(s); return { k: 'stroke', t: s.t, took: round(e.t - s.t), peak: round(s.peak), arc: round(s.arc), angle: z, way: name(z), read: s.read || 'no' }; };
   function way(s) { // where the tip was heading around its fastest moment, before the arm's curve carries it off
     const i = s.pts.findIndex(q => q.v === s.peak), n = s.pts.length; let a = max(0, i - 1), b = i; while (a > 0 && s.pts[a].v > s.peak * .8) a--; while (b < n - 1 && s.pts[b + 1].v > s.peak * .8) b++;
     // Up means the tip rising, and past straight overhead it means going on over the player's head. So a chop from behind the shoulder is 'down' all the way.
