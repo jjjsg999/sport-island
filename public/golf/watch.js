@@ -1,10 +1,12 @@
-// watch.js: a computer player goes round the three holes, and the camera follows. ?hole=1 to 3, ?who=, ?seed=, ?left, ?skill=
+// watch.js: a computer player goes round the three holes, and the camera follows. ?hole=1 to 3, ?who=, ?seed=, ?left, ?skill=, ?replays=best, every or off
 'use strict';
 const T = THREE, $ = s => document.querySelector(s), { sin, cos, PI, abs, min, max, hypot, exp, atan2, round } = Math, D = PI / 180, V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), { lerp, clamp, smooth } = LANDMATHS, args = new URLSearchParams(location.search);
 const canvas = $('#stage'), gl = new T.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' }); gl.shadowMap.enabled = true; gl.shadowMap.type = T.PCFSoftShadowMap; gl.toneMapping = T.CustomToneMapping; gl.toneMappingExposure = 1.06; const cam = new T.PerspectiveCamera(40, 1, .12, 5200);
 const size = () => { const w = innerWidth, h = innerHeight; gl.setPixelRatio(min(devicePixelRatio || 1, w > 1200 ? 1.5 : 2)); gl.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); }; addEventListener('resize', size); size(); if (matchMedia('(pointer: coarse)').matches || innerWidth < 900) document.body.classList.add('touch');
 let sd = +(args.get('seed') || Date.now() % 1e6 | 0); const rand = () => (sd = Math.imul(sd ^ (sd >>> 15), 2246822507) + 0x9e3779b9 | 0, ((sd ^ (sd >>> 13)) >>> 0) / 4294967296);
 const S = { hole: 0, stage: '', t: 0, now: 0, shots: 0, pos: [0, 0], who: 0, plan: null, shot: null, card: [], said: 0 }, list = CAST.map(c => c.id); S.who = max(0, list.indexOf(args.get('who') || 'poppy')); S.near = args.has('slow');
+// Replays: the swing from close by, then the ball coming down, seen from the green.
+const MODE = args.get('replays') || 'best', rep = REPLAY.show({ wipe: $('#wipe'), calm: matchMedia('(prefers-reduced-motion:reduce)').matches, on: yes => { document.body.classList.toggle('replaying', yes); if (!yes) S.re = null; } });
 let c, h, man, arc, eye = V(0, 5, 10), aimAt = V(), eyeTo = V(), lookTo = V(), fov = 40;
 
 /* ---- the player ---- */
@@ -22,19 +24,44 @@ function panel(on) { $('#who').hidden = $('#map').hidden = !on; if (!on) return;
 
 /* ---- playing ---- */
 const go = (s, t = 0) => { S.stage = s; S.t = t; };
-function start(i) { if (c && S.hole !== i) { c.scene.remove(man.g, arc); COURSE.free(S.hole); } S.hole = i; c = COURSE.at(i); h = c.hole; c.scene.add(man.g, arc); S.shots = 0; S.pos = [0, 0]; S.shot = null; drawMap(); document.querySelectorAll('#bar [data-h]').forEach(b => b.setAttribute('aria-pressed', +b.dataset.h === i)); hush(); panel(false); $('#club').hidden = $('#far').hidden = true; c.slope(false); c.trail(null); c.hide(); man.rest(); man.place(0, h.ground(0, 0).y, 0, 0); $('#title').textContent = h.name; $('#title').append(Object.assign(document.createElement('small'), { textContent: `Hole ${i + 1}, par ${h.par}, ${h.length} m` })); go('tour'); cut(); }
+function start(i) { rep.stop(); S.last = null; S.again = S.want = false; if (c && S.hole !== i) { c.scene.remove(man.g, arc, wetG); COURSE.free(S.hole); } S.hole = i; c = COURSE.at(i); h = c.hole; c.scene.add(man.g, arc, wetG); wetG.visible = false; S.shots = 0; S.pos = [0, 0]; S.shot = null; drawMap(); document.querySelectorAll('#bar [data-h]').forEach(b => b.setAttribute('aria-pressed', +b.dataset.h === i)); hush(); panel(false); $('#club').hidden = $('#far').hidden = true; c.slope(false); c.trail(null); c.hide(); man.rest(); man.place(0, h.ground(0, 0).y, 0, 0); $('#title').textContent = h.name; $('#title').append(Object.assign(document.createElement('small'), { textContent: `Hole ${i + 1}, par ${h.par}, ${h.length} m` })); go('tour'); cut(); }
 function ready() {
-  const [x, z] = S.pos, m = S.plan = CADDY.think({ hole: h, x, z, wind: h.wind, rand, skill: +(args.get('skill') || .5) }), y = h.ground(x, z).y; man.address(m.club); man.place(x, y, z, m.aim); swept = []; S.spot = [x, y, z];
+  const [x, z] = S.pos, m = S.plan = CADDY.think({ hole: h, x, z, wind: h.wind, rand, skill: +(args.get('skill') || .5) }), y = h.ground(x, z).y; S.spot = [x, y, z]; stance();
   if (m.putt) S.shot = GOLF.putt({ speed: m.speed, aim: m.aim, x, z, hole: h.cup, ground: h.ground, help: .012, given: .45 }); else { const o = { club: m.club, wind: h.wind, x, z, ground: h.ground, inTree: h.inTree, hole: h.cup }; m.sees = GOLF.fly({ ...o, start: m.aim, power: m.power * m.lie }); S.shot = GOLF.fly({ ...o, start: m.aim + m.start, power: m.real, bend: m.bend }); }
   panel(true); markMap(x, z, m.putt ? null : m.sees.landed); c.trail(null); const wd = $('#wind svg'), w = hypot(...h.wind); wd.style.transform = `rotate(${atan2(h.wind[0], -h.wind[1]) / D - m.aim}deg)`; $('#wind span').textContent = w.toFixed(1) + ' m/s';
   const [a, b, u] = [$('#club div b'), $('#club div:nth-child(2) b'), $('#club u')]; a.textContent = GOLF.CLUBS[m.club].name; b.textContent = metres(toHole(x, z)); u.style.setProperty('--p', m.putt ? clamp(m.speed / 6, .05, 1) : m.power); $('#club').hidden = false; $('#far').hidden = true; c.slope(!!m.putt); go('ready'); cut();
 }
+// Ready to swing, with the ball at the club.
+function stance() { man.address(S.plan.club); man.place(...S.spot, S.plan.aim); swept = []; }
 function struck() { S.shots++; S.stage = 'flight'; S.t = 0; S.cutAt = null; $('#club').hidden = true; c.aim(0, 0, false, cam); c.slope(false); }
 function landed() {
-  const r = S.shot, m = S.plan, k = r.wet ? 'water' : h.ground(r.x, r.z).kind, left = toHole(r.x, r.z); $('#far').hidden = true; if (r.given) S.shots++;
+  const r = S.shot, m = S.plan, k = r.wet ? 'water' : h.ground(r.x, r.z).kind, left = toHole(r.x, r.z); $('#far').hidden = true; if (r.given) S.shots++; const from = toHole(S.spot[0], S.spot[2]), score = REPLAY.RULES.golf({ holed: r.holed || r.given, putt: m.putt, from, left, wet: r.wet, shots: S.shots }); S.last = { spot: S.spot, m, r }; S.again = S.want || REPLAY.wants(MODE, score); S.want = false;
   if (r.holed || r.given) { say(S.shots === 1 ? 'Hole in one!' : result(S.shots), `${S.shots} ${S.shots === 1 ? 'shot' : 'shots'}, par ${h.par}`, 4.2, true); S.card.push(S.shots); man.rest(S.shots <= h.par ? 'win' : S.shots > h.par + 1 ? 'sad' : ''); go('done'); return; }
   if (r.wet) { S.shots++; S.pos = CADDY.drop(h, r, S.pos); say('In the water', 'One extra shot'); man.rest('sad'); } else { S.pos = [r.x, r.z]; if (!m.putt) say({ green: 'On the green', fairway: 'On the fairway', sand: 'In the sand', rough: 'In the rough', rock: 'On the rocks' }[k], metres(left) + ' to go', 1.9); }
   go('lie');
+}
+
+/* ---- water ---- */
+// Drops and a ring where a ball falls in. Worked out from how long ago it was, so that a replay shows the same splash.
+const wetG = new T.Group(), DROPS = 34; { const g = new T.SphereGeometry(1, 8, 6), m = new T.MeshBasicMaterial({ color: 0xf2fffd, transparent: true, opacity: .92 }); for (let i = 0; i < DROPS; i++) wetG.add(new T.Mesh(g, m)); for (let i = 0; i < 2; i++) { const o = new T.Mesh(new T.RingGeometry(.86, 1, 40), new T.MeshBasicMaterial({ color: 0xffffff, transparent: true, depthWrite: false, side: T.DoubleSide })); o.rotation.x = -PI / 2; o.renderOrder = 4; wetG.add(o); } }
+function splash(r, t) { const on = r && r.wet && t > 0 && t < 1.6; wetG.visible = !!on; if (!on) return; wetG.position.set(...r.path.at(-1)); wetG.children.forEach((o, i) => { if (i < DROPS) { const a = i * 2.4, k = .5 + (i * 37 % 17) / 17, v = 1.4 + k * 2.6, u = t, y = (2.6 + k * 3.4) * u - 6 * u * u; o.visible = y > -.1; o.position.set(cos(a) * v * u * .55, y, sin(a) * v * u * .55); o.scale.setScalar((.045 + .06 * (1 - k)) * max(.1, 1 - u * .5)); } else { const u = clamp((t - (i - DROPS) * .22) / 1.2, 0, 1); o.visible = u > 0; o.scale.setScalar(.3 + 3.2 * u); o.position.y = .05; o.material.opacity = .85 * (1 - u); } }); }
+
+/* ---- replays ---- */
+// A shot again: the swing, slowly, from the front. Then the last part of the ball's way, seen from beyond the hole, or from beyond the place where it fell into the water.
+function again({ spot, m, r }) {
+  const hit = m.putt ? 1.12 : 1.29, A = REPLAY.warp(m.putt ? [[.72, .8], [hit, .55], [hit + .2, .8]] : [[.9, .6], [1.16, .3], [hit + .06, .22], [1.5, .55], [1.72, .9]], m.putt ? .8 : 1.2, m.putt ? 1 : 1.6), end = r.time, land = m.putt ? end : Math.min(end, (r.hits.find(q => q[2] !== 'leaf') || [end])[0]);
+  const B = REPLAY.warp(m.putt ? [[max(0, end - 2.6), 1.3], [max(.05, end - .7), .8], [end + .15, r.holed ? .35 : .8]] : r.wet ? [[max(0, end - .9), .8], [end, .4], [end + .9, .55]] : (() => { const a = max(0, land - .8), p = [[a, .85], [max(a + .05, land - .1), .45], [land + .3, .45]]; if (end > land + .9) p.push([land + .9, 1.1], ...(end > land + 2 ? [[end - .6, 2.2]] : []), [end + .1, r.holed ? .5 : 1]); else p.push([land + .5, .7]); return p; })(), 2.1, 3.4);
+  const C = r.wet || !r.holed && toHole(r.x, r.z) > 11 ? [r.x, r.z] : h.cup, long = max(.5, hypot(C[0] - spot[0], C[1] - spot[2])), d = [(C[0] - spot[0]) / long, (C[1] - spot[2]) / long], back = m.putt ? 2.5 : 8.5, off = (m.putt ? .8 : 2.8) * man.side, E = V(C[0] + d[0] * back - d[1] * off, 0, C[1] + d[1] * back + d[0] * off), cy = h.ground(...C).y; E.y = max(h.ground(E.x, E.z).y + (m.putt ? .65 : 1.7), cy + (m.putt ? .5 : 1.5)); let was = 0, two = false;
+  return { len: A.len + B.len,
+    begin() { S.re = { r, t: 0, near: true }; man.address(m.club); man.place(...spot, m.aim); man.swing(m.putt ? clamp(m.speed / 6, 0, 1) : m.power * (m.club === 'wedge' ? .9 : 1), null, m.putt); man.step(A.from, S.now); swept = []; was = A.from; two = false; c.slope(false); cut(); },
+    draw(u, dt) {
+      const P = tall(), a = m.aim * D, dx = sin(a), dz = -cos(a), rx = cos(a), rz = sin(a), [x, y, z] = spot;
+      if (u < A.len) { const t = A.at(u); man.step(max(0, t - was), S.now); was = t; sweep(); S.re.t = t - hit; const k = P ? 1.3 : 1, f = 4 * k, e = (m.putt ? 1.4 : 2.1) * k, s = man.side; eyeTo.set(x + rx * f * s + dx * e, y + 1.05, z + rz * f * s + dz * e); eyeTo.y = max(eyeTo.y, h.ground(eyeTo.x, eyeTo.z).y + .6); lookTo.set(x - rx * .35 * s + dx * .25, y + .98, z - rz * .35 * s + dz * .25); fov = P ? 44 : 32; }
+      else { const t = B.at(u - A.len); if (!two) { two = true; S.re.near = false; was = t; cut(); } man.step(max(0, t - was), S.now); was = t; swept.length = 0; sweep(); S.re.t = t; const p = r.path[clamp(t * 60, 0, r.path.length - 1) | 0]; eyeTo.copy(E); const k = m.putt ? .55 : .2; lookTo.set(lerp(p[0], C[0], k), lerp(p[1], cy + (m.putt ? .05 : .4), k), lerp(p[2], C[1], k)); fov = P ? (m.putt ? 50 : 56) : m.putt ? 34 : 42; }
+      const soft = two && !m.putt ? 7 : 9; if (jump) { eye.copy(eyeTo); aimAt.copy(lookTo); cam.fov = fov; jump = false; } else { const k = 1 - exp(-dt * soft); eye.lerp(eyeTo, k); aimAt.lerp(lookTo, k); cam.fov = lerp(cam.fov, fov, k); }
+    },
+    end() { S.re = null; cut(); if (S.stage === 'ready') { stance(); c.slope(!!m.putt && !!S.plan.putt || !!S.plan.putt); } }
+  };
 }
 
 /* ---- the cameras ---- */
@@ -58,20 +85,25 @@ function view() {
 }
 function step(dt) {
   if (S.near && (S.stage === 'swing' || S.stage === 'flight' && S.t < 1.5)) { dt *= .3; S.slow = true; } else if (S.slow) { S.slow = false; cut(); }
+  if (rep.on) { S.now += dt; if (S.said && S.now > S.said) hush(); rep.frame(dt); return; }
   S.now += dt; S.t += dt; if (S.said && S.now > S.said) hush();
   if (S.stage === 'tour') { $('#title').classList.toggle('on', S.t > .5 && S.t < 5.6); if (S.t > 6.6) { $('#title').classList.remove('on'); ready(); } }
   else if (S.stage === 'ready') { if (S.t > (S.plan.putt ? 2.6 : 2.9)) { const m = S.plan; S.stage = 'swing'; S.t = 0; man.swing(m.putt ? clamp(m.speed / 6, 0, 1) : m.power * (m.club === 'wedge' ? .9 : 1), struck, m.putt); } }
   else if (S.stage === 'flight') { const r = S.shot; if (S.t > r.time + (r.holed ? .5 : .7)) landed(); else if (!S.plan.putt && S.t > .7) { const p = r.path[min(r.path.length - 1, S.t * 60) | 0]; $('#far').hidden = false; $('#far').innerHTML = `${round(hypot(p[0] - S.spot[0], p[2] - S.spot[2]))}<small> m</small>`; } }
-  else if (S.stage === 'lie') { if (S.t > 2.1) ready(); } else if (S.stage === 'done') { if (S.t > 5) start((S.hole + 1) % 3); }
+  else if (S.stage === 'lie') { if (S.again && S.t > 1.3) { S.again = false; rep.play(again(S.last), () => { S.t = 9; }); } else if (!S.again && S.t > 2.1) ready(); }
+  else if (S.stage === 'done') { if (S.again && S.t > 2.6) { S.again = false; rep.play(again(S.last), () => { S.t = 3.6; }); } else if (!S.again && S.t > 5) start((S.hole + 1) % 3); }
   man.step(dt, S.now); sweep();
   const soft = view(); if (jump) { eye.copy(eyeTo); aimAt.copy(lookTo); cam.fov = fov; jump = false; } else { const k = 1 - exp(-dt * soft); eye.lerp(eyeTo, k); aimAt.lerp(lookTo, min(1, k * 1.5)); cam.fov = lerp(cam.fov, fov, k); }
 }
 function draw() {
-  cam.position.copy(eye); cam.lookAt(aimAt); cam.updateProjectionMatrix(); cam.updateMatrixWorld(); let fx = eye.x, fy = 0, fz = eye.z; const r = S.shot, fly = S.stage === 'flight' || S.stage === 'lie' || S.stage === 'done';
+  cam.position.copy(eye); cam.lookAt(aimAt); cam.updateProjectionMatrix(); cam.updateMatrixWorld(); let fx = eye.x, fy = 0, fz = eye.z;
+  if (S.re) { const { r, t, near } = S.re, n = r.path.length - 1, i = clamp(t * 60, 0, n) | 0, p = r.path[i], G = man.g.position; r.wet && t >= r.time ? c.hide() : c.ball(...p, cam); c.trail(S.last.m.putt ? null : r.path, i, cam); c.aim(0, 0, false, cam); splash(r, near ? 0 : t - r.time); c.flag.visible = true; const f = near ? G : { x: p[0], y: p[1], z: p[2] }; c.part(eye, near ? G : { x: h.cup[0], y: h.ground(...h.cup).y + .6, z: h.cup[1] }); c.step(S.now, f.x, f.y, f.z, cam); gl.render(c.scene, cam); return; }
+  splash(S.shot, S.stage === 'flight' ? S.t - S.shot.time : 0); const r = S.shot, fly = S.stage === 'flight' || S.stage === 'lie' || S.stage === 'done';
   if (r && S.stage !== 'tour') { const i = fly ? min(r.path.length - 1, (S.stage === 'flight' ? S.t : 1e4) * 60) | 0 : 0, p = r.path[i]; if (S.stage === 'flight' && S.shot.wet && i >= r.path.length - 1 || S.stage === 'done') c.hide(); else c.ball(p[0], fly ? p[1] : S.spot[1], p[2], cam); [fx, fy, fz] = S.stage === 'flight' && S.t > .5 ? p : S.spot; c.trail(fly && !S.plan.putt && S.stage !== 'done' ? r.path : null, i, cam); c.aim(...(S.plan.sees ? S.plan.sees.landed : [0, 0]), S.stage === 'ready' && !S.plan.putt, cam); if (S.stage === 'done') [fx, fy, fz] = man.g.position; }
   c.flag.visible = S.stage !== 'done'; c.part(eye, S.stage === 'tour' ? eye : S.stage === 'done' ? man.g.position : { x: fx, y: fy + .6, z: fz }); c.step(S.now, fx, fy, fz, cam); gl.render(c.scene, cam);
 }
 let last = 0, running = true; function frame(t) { requestAnimationFrame(frame); if (!running) return; const dt = min(.05, (t - last) / 1000 || .016); last = t; step(dt); draw(); }
-$('#bar').onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.h) { $('#load').classList.remove('off'); setTimeout(() => { start(+b.dataset.h); $('#load').classList.add('off'); }, 60); } else if (b.id === 'slow') { S.near = !S.near; b.setAttribute('aria-pressed', S.near); cut(); } else { S.who = (S.who + 1) % CAST.length; dress(); start(S.hole); } };
-globalThis.TEST = { S, cam, eye, aimAt, get c() { return c; }, get man() { return man; }, get h() { return h; }, start, step, draw, ready, stop() { running = false; }, skip(s) { for (let i = 0; i < s * 60; i++) step(1 / 60); } };
+canvas.addEventListener('pointerup', () => rep.skip());
+$('#bar').onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.id === 'again') { if (rep.on) rep.skip(); else if (S.last && /ready|lie|done/.test(S.stage)) { const at = S.stage, t = S.t; S.again = false; rep.play(again(S.last), () => { if (S.stage === at) S.t = at === 'ready' ? 0 : t; }); } else S.want = true; } else if (b.dataset.h) { $('#load').classList.remove('off'); setTimeout(() => { start(+b.dataset.h); $('#load').classList.add('off'); }, 60); } else if (b.id === 'slow') { S.near = !S.near; b.setAttribute('aria-pressed', S.near); cut(); } else { S.who = (S.who + 1) % CAST.length; dress(); start(S.hole); } };
+globalThis.TEST = { S, rep, again, cam, eye, aimAt, get c() { return c; }, get man() { return man; }, get h() { return h; }, start, step, draw, ready, stop() { running = false; }, skip(s) { for (let i = 0; i < s * 60; i++) step(1 / 60); } };
 setTimeout(() => { dress(); start(clamp((+args.get('hole') || 1) - 1, 0, 2)); $('#load').classList.add('off'); $('#slow').setAttribute('aria-pressed', S.near); requestAnimationFrame(frame); }, 50);
