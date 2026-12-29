@@ -66,7 +66,11 @@ i.dot{width:1em;height:1em;border-radius:50%;display:inline-block;flex:none}
 #warm p{display:inline-block;margin:.5em 0 0;background:var(--panel);box-shadow:var(--lift);border-radius:1em;padding:.35em 1.1em;font-weight:800;font-size:1.2em}
 #chips{position:fixed;left:2vw;bottom:2.4vh;display:flex;gap:.6em}
 #chips button{background:color-mix(in srgb,var(--panel) 88%,transparent);border-radius:1em;font-weight:800;min-height:2.2em;padding:0 1em}
-.two.playing #chips,.playing #full,.playing #prefs{display:none}
+.two.playing #sound,.playing #full,.playing #prefs,body:not(.live.mouse) #hold{display:none}
+/* The pause menu, and the count down before the game goes on */
+#rest{position:fixed;inset:0;display:grid;place-content:center;justify-items:center;gap:calc(var(--u)*.6);background:color-mix(in srgb,var(--shade) 46%,transparent);z-index:2}#rest h2{font-size:calc(var(--u)*5.6)}
+#rest .in{width:max(320px,calc(var(--u)*39));max-height:78vh;overflow:auto;background:var(--panel);border-radius:calc(var(--u)*1.7);padding:calc(var(--u)*1.5);box-shadow:var(--lift);display:grid;gap:calc(var(--u)*1)}#rest p{margin:0;text-align:center;font-weight:800;font-size:1.15em}#rest .row:last-child{margin-bottom:0!important}#restrows{display:grid;grid-template-columns:1fr 1fr;gap:0 calc(var(--u)*1)}#restrows .row{grid-column:1/-1;min-width:0}#restrows:has(.row:nth-child(3)) .row:nth-child(-n+2){grid-column:auto}
+#count{position:fixed;left:0;right:0;top:32vh;text-align:center;font-size:calc(var(--u)*15);pointer-events:none;z-index:2}#count.go{animation:count 1s cubic-bezier(.2,1.5,.4,1) both}@keyframes count{0%{opacity:0;transform:scale(.5)}18%,70%{opacity:1;transform:none}100%{opacity:.25;transform:scale(.92)}}
 /* Picking a sport */
 #sports{position:fixed;left:3vw;bottom:9vh;right:34.5vw;display:grid;grid-template-columns:repeat(var(--n,3),1fr);gap:calc(var(--u)*1.2)}
 #sports button{background:var(--panel);border-radius:calc(var(--u)*1.7);padding:calc(var(--u)*.8);box-shadow:var(--lift);text-align:left;display:grid;gap:calc(var(--u)*.7);transition:transform .15s}#sports button:hover{transform:translateY(-4px)}
@@ -121,7 +125,7 @@ i.dot{width:1em;height:1em;border-radius:50%;display:inline-block;flex:none}
 .reel #card{inset:0 0 0 auto;width:42vw}.reel #card .pair{width:min(38vw,calc(var(--u)*40))}.reel #card h2{font-size:calc(var(--u)*5)}
 /* Side by side, a replay stays in its own column */
 .col.again :is(.word,.less){visibility:hidden}.col.again::after{content:"Replay";position:absolute;left:4cqw;bottom:3vh;padding:.28em .32em .46em;margin:-.28em -.32em -.46em;font-weight:900;font-size:min(calc(var(--u)*3.4),11cqw);color:var(--call);-webkit-text-stroke:.22em #fff;paint-order:stroke fill;stroke-linejoin:round}
-@media(prefers-reduced-motion:reduce){#duel .word.mega.go,.word.go,.word.best.go,.less.low,#bowlturn.go{animation:none}.call.go,.call.hold{animation-timing-function:linear}}
+@media(prefers-reduced-motion:reduce){#count.go{animation:none}#duel .word.mega.go,.word.go,.word.best.go,.less.low,#bowlturn.go{animation:none}.call.go,.call.hold{animation-timing-function:linear}}
 </style>
 </head>
 <body>
@@ -145,8 +149,10 @@ i.dot{width:1em;height:1em;border-radius:50%;display:inline-block;flex:none}
   <button class="big" id="play" disabled>Play</button>
   <button class="small" id="keys">Join with the keyboard</button>
 </div>
-<div id="card" hidden><h2 class="out"></h2><p></p><div class="pair"><button class="big" id="yes"></button><button class="big" id="no" style="background:var(--panel);color:var(--ink);box-shadow:0 .16em 0 color-mix(in srgb,var(--ink) 25%,var(--panel))">Menu</button></div><button class="small" id="aim" hidden></button><button class="small" id="sense" hidden></button></div>
-<div id="chips"><button id="sound" hidden>Click once for sound</button><button id="full">Full screen</button><button id="prefs">Settings</button></div>
+<div id="card" hidden><h2 class="out"></h2><p></p><div class="pair"><button class="big" id="yes"></button><button class="big" id="no" style="background:var(--panel);color:var(--ink);box-shadow:0 .16em 0 color-mix(in srgb,var(--ink) 25%,var(--panel))">Menu</button></div></div>
+<div id="rest" role="dialog" aria-label="Paused" hidden><h2 class="out">Paused</h2><div class="in"><p id="restby"></p><button class="big" id="go">Carry on</button><div id="restrows"></div></div></div>
+<div id="count" class="out" role="status" hidden></div>
+<div id="chips"><button id="sound" hidden>Click once for sound</button><button id="full">Full screen</button><button id="prefs">Settings</button><button id="hold">Pause</button></div>
 <script src="../vendor/qrcode.js"></script><script src="../vendor/three.min.js"></script><script src="../net.js"></script><script src="../swing/link.js"></script><script src="tennis.js"></script><script src="cast.js"></script>
 <script>if (!document.createElement('canvas').getContext('webgl2')) document.getElementById('line').textContent = 'This browser cannot draw 3D. Open this page in Firefox, Chrome or Edge on the PC.';</script>
 <script src="world.js"></script><script src="people.js"></script><script src="replay.js"></script><script src="show.js"></script><script src="music.js"></script><script src="main.js"></script>

@@ -55,7 +55,7 @@ function finish({ order }) { const w = order[0], h = $('card').querySelector('h2
 const playerOf = f => { const i = map.findIndex(q => q.f === f); return i < 0 || demo ? null : M.players[i]; };
 function advise() {
   if (demo || host.phase() !== 'match' || host.paused()) return; const L = lead(); for (const f of here()) {
-    const p = playerOf(f), small = f === L ? 'Pause' : undefined, more = { quiet: true, small }; if (!p) { tell(f, { ...more, text: 'A duel is on.\nYou join the next one' }); continue; } const me = M.of(p.i), guide = many() ? undefined : guided(f);
+    const p = playerOf(f), small = p || f === L ? 'Pause' : undefined, more = { quiet: true, small }; if (!p) { tell(f, { ...more, text: 'A duel is on.\nYou join the next one' }); continue; } const me = M.of(p.i), guide = many() ? undefined : guided(f);
     if (!me) { const n = M.queue.indexOf(p.i) - 1; tell(f, { ...more, text: `${nameOf(M.f[0].i)} against\n${nameOf(M.f[1].i)}`, sub: n === 1 ? 'You’re next' : `You’re number ${n} in the line` }); } else if (M.state === 'intro') tell(f, { ...more, guide, text: 'Point your sword\nat the TV', sub: M.round === 1 && f.motion ? 'Hold the button and swing to attack.\nLet go to guard. Point left or right to step.\nAfter a block, strike back: it pushes much further' : undefined, duel: { on: true, aim: true } }); else if (M.state === 'fight') tell(f, { ...more, guide, text: '', duel: { on: true } }); else tell(f, { ...more, text: M.last && M.last.w === me ? 'You win the round!' : 'Off you go!', sub: `Rounds won: ${p.wins}` });
   }
 }
@@ -80,5 +80,5 @@ function frame(t, dt) {
   const go = host.paused() ? 0 : dt * pace(dt); if (go) { for (const f of M.f) pose(f, go); for (let n = max(1, Math.ceil(go / .017)), i = 0; i < n; i++) M.step(go / n); if (!demo && see && M.state === 'fall' && M.t >= DUELSTAGE.FACE) again(); }
   plan(); DUELSTAGE.draw(t, dt, { menu: demo, shift: demo && innerWidth > innerHeight ? .3 : 0, paused: !go, guide: f => !many() && map[f.i].f && guided(map[f.i].f), land: wet => { if (!demo) wet ? S.splash() : S.thump(); } });
 }
-return { rows, mine, badge, press, startDemo, start, heard, away, advise, frame, keyed, many, tip: 'Replays show the blow that ends a round', enter() { ARENA.go(B.time, B.place, B.light); ARENA.duel(true); }, leave() { clearTimeout(timer); hud(false); DUELSTAGE.clear(); ARENA.duel(false); ARENA.leave(); }, stop() {}, get open() { return ARENA.open; }, get m() { return M; }, get map() { return map; }, get place() { return B.place; } };
+return { aids: f => playerOf(f) && !many() ? { guide: guided(f) } : {}, rows, mine, badge, press, startDemo, start, heard, away, advise, frame, keyed, many, tip: 'Replays show the blow that ends a round', enter() { ARENA.go(B.time, B.place, B.light); ARENA.duel(true); }, leave() { clearTimeout(timer); hud(false); DUELSTAGE.clear(); ARENA.duel(false); ARENA.leave(); }, stop() {}, get open() { return ARENA.open; }, get m() { return M; }, get map() { return map; }, get place() { return B.place; } };
 };

@@ -11,8 +11,9 @@ const at = (bars, bpm, loud) => ({ s: bars * 240 / bpm, bar: 240 / bpm, loud }),
 const NEED = {
   tennis: ['tennis-intro', 'tennis-game-point', 'tennis-deuce', 'tennis-changeover', 'tennis-win', 'tennis-lose'], bowl: ['bowl-loop', 'bowl-strike', 'bowl-spare', 'bowl-double', 'bowl-turkey', 'bowl-results'], sword: ['sword-ready', ...LAYERS, 'sword-round-won', 'sword-round-lost', 'sword-win', 'sword-lose'],
   golf: ['golf-intro', 'golf-par', 'golf-birdie', 'golf-bogey', 'golf-double-bogey', 'golf-eagle', 'golf-hole-in-one', 'golf-albatross', 'golf-results'], all: ['menu', 'join-1', 'join-2', 'join-3', 'join-4', 'outro']
-}, LOUD = { on: .62, quiet: .24, off: 0 };
-let set = 'on'; try { const v = localStorage.getItem('si.music'); if (v in LOUD) set = v; } catch { /* a private window */ }
+}, LOUD = { on: .62, quiet: .24, off: 0 }, JINGLE = { on: .62, quiet: .38, off: .62 }; // JINGLE: how loud a jingle is next to music that is on, quiet or off
+// Two switches. set: the music. jin: the jingles, which are the short pieces for a moment: somebody joins, a strike, a birdie, a round won.
+let set = 'on', jin = true; try { const v = localStorage.getItem('si.music'); if (v in LOUD) set = v; jin = localStorage.getItem('si.jingles') !== 'off'; } catch { /* a private window */ }
 let ac = null, main = null, duckG = null, bedG = null, tuneG = null; const got = {}, log = [], note = x => { log.push(x); if (log.length > 400) log.shift(); };
 const now = () => ac.currentTime, ramp = (p, v, t, from = now()) => { p.cancelScheduledValues(from); p.setValueAtTime(p.value, from); p.linearRampToValueAtTime(v, from + max(.01, t)); };
 
@@ -34,8 +35,8 @@ const barline = (b, early = .15) => { const n = now() + early; return b.t0 + cei
 // Quieter for a while, for a jingle or for something that ought to be heard. The bed itself goes on.
 let ducks = {}, low = 1; function duck(why, v, over = .15) { if (v == null) delete ducks[why]; else ducks[why] = v; const q = min(1, ...Object.values(ducks)); if (!ac || q === low) return; low = q; ramp(duckG.gain, q, over); }
 /* ---- jingles: one at a time, and a lesser one never cuts off a greater ---- */
-let tune = null; function jingle(name, { rank = 1, loud = 1, room = .3, over = false } = {}) {
-  if (!ac || set === 'off') return; if (!over && tune && tune.end > now() && tune.rank > rank) return; const b = buf(name); if (!b) { file(name); return; } note(['jingle', name]); const g = gain(loud), s = ac.createBufferSource(), t = now(); s.buffer = b; s.connect(g).connect(tuneG); s.start(t); if (over) { duck('j' + name, room, .08); setTimeout(() => duck('j' + name, null, .5), b.duration * 600); return { t, s, g }; }
+let tune = null; function jingle(name, { rank = 1, loud = 1, room = .3, over = false, music = false } = {}) { // music: it belongs to the music, and only sounds once
+  if (!ac || (music ? set === 'off' : !jin)) return; if (!over && tune && tune.end > now() && tune.rank > rank) return; const b = buf(name); if (!b) { file(name); return; } note(['jingle', name]); const g = gain(loud), s = ac.createBufferSource(), t = now(); s.buffer = b; s.connect(g).connect(music ? bedG : tuneG); s.start(t); if (over) { duck('j' + name, room, .08); setTimeout(() => duck('j' + name, null, .5), b.duration * 600); return { t, s, g }; }
   if (tune && tune.end > t) { ramp(tune.g.gain, 0, .08); tune.s.stop(t + .1); } const me = tune = { s, g, rank, t, end: t + b.duration }; duck('tune', room, .08); setTimeout(() => tune === me && duck('tune', null, .7), max(200, b.duration * 1000 - 700)); return me;
 }
 const cut = (t = .3) => { if (tune && tune.end > now()) { ramp(tune.g.gain, 0, t); tune.s.stop(now() + t + .05); tune.end = 0; } duck('tune', null, t); };
@@ -51,7 +52,9 @@ function mix() { if (!bed || !bed.layers) return; const top = surge > now() ? 3 
 function burst() { if (!bed || !bed.layers) return; duck('open', null, .05); surge = now() + DUEL.bar * 2; mix(); setTimeout(mix, DUEL.bar * 2000 + 60); }
 
 /* ---- the end of a game: that sport's own piece under the best moments, then the outro until somebody plays on ---- */
-let ending = null; function finale(name) { cut(.4); play(name, .5, .05); ending = { name, t: ac ? now() : 0 }; clearInterval(finale.timer); finale.timer = setInterval(later, 250); }
+// With the music off and the jingles on, the piece begins and fades out after a few bars.
+function flourish(name) { file(name).p.then(b => { if (!b || !scene.phase || scene.phase !== 'end' && scene.phase !== 'match') return; const o = BEDS[name], L = o.bar * ceil(5.5 / o.bar), s = ac.createBufferSource(), g = gain(o.loud), t = now(); note(['jingle', name]); s.buffer = b; s.connect(g).connect(tuneG); g.gain.setValueAtTime(o.loud, t + L - 1.4); g.gain.linearRampToValueAtTime(0, t + L); s.start(t, PRE, L); tune = { s, g, rank: 5, t, end: t + L }; }); }
+let ending = null; function finale(name) { cut(.4); if (ac && set === 'off' && jin) flourish(name); play(name, .5, .05); ending = { name, t: ac ? now() : 0 }; clearInterval(finale.timer); finale.timer = setInterval(later, 250); }
 function later() { if (!ending) { clearInterval(finale.timer); return; } if (!ac || scene.highlights || !bed || bed.name !== ending.name || now() - bed.t0 < 14 || !buf('outro')) return; const t = barline(bed), old = bed; ending = null; clearInterval(finale.timer); setTimeout(() => { if (bed !== old || want !== old.name) return; play('outro', 1.6, 1.2); }, max(0, (t - now()) * 1000)); }
 
 /* ---- what to play when ---- */
@@ -62,23 +65,23 @@ const wait = {}, ON = {
   'tennis.start'() { play('tennis-intro', .5); }, 'tennis.serve'(d) { if (d.gamePoint) play('tennis-game-point', .3); else if (d.deuce) play('tennis-deuce', .3); }, 'tennis.rally'() { play(null, .45); }, 'tennis.game'() { play('tennis-changeover', .3, .5); }, 'tennis.end'({ won }) { finale(won ? 'tennis-win' : 'tennis-lose'); },
   // The lounge plays on under the bowling. It draws back while a ball is rolling.
   'bowl.start'() { play('bowl-loop', .6); }, 'bowl.release'() { duck('roll', .5, .5); clearTimeout(wait.roll); wait.roll = setTimeout(() => duck('roll', null, .8), 5200); }, 'bowl.result'({ kind, streak }) { duck('roll', null, .8); if (kind === 'strike') streak > 2 ? jingle('bowl-turkey', { rank: 4 }) : streak > 1 ? jingle('bowl-double', { rank: 3 }) : jingle('bowl-strike', { rank: 2 }); else if (kind === 'spare') jingle('bowl-spare', { rank: 1 }); }, 'bowl.end'() { finale('bowl-results'); },
-  'sword.round'() { surge = level = 0; duck('open', null); play(null, .3); cut(.2); duck('tune', null, .05); ready = jingle('sword-ready', { rank: 3, room: 1 }) || null; }, 'sword.fight'() { contest(); }, 'sword.level'(d) { level = d.level; mix(); }, 'sword.open'() { duck('open', .45, .12); clearTimeout(wait.open); wait.open = setTimeout(() => duck('open', null, .5), 1250); }, 'sword.counter'() { burst(); },
+  'sword.round'() { surge = level = 0; duck('open', null); play(null, .3); cut(.2); duck('tune', null, .05); ready = jingle('sword-ready', { rank: 3, room: 1, music: true }) || null; }, 'sword.fight'() { contest(); }, 'sword.level'(d) { level = d.level; mix(); }, 'sword.open'() { duck('open', .45, .12); clearTimeout(wait.open); wait.open = setTimeout(() => duck('open', null, .5), 1250); }, 'sword.counter'() { burst(); },
   'sword.fall'({ mine }) { duck('open', null); play(null, .25); jingle(mine ? 'sword-round-won' : 'sword-round-lost', { rank: 3, room: 1 }); }, 'sword.end'({ won }) { finale(won ? 'sword-win' : 'sword-lose'); },
   // Out on the course the tune waits while a ball is in the air, and goes on from where it was.
   'golf.hole'() { duck('shot', null); play('golf-intro', .6, .3); }, 'golf.shot'() { duck('shot', 0, .4); clearTimeout(wait.back); }, 'golf.landed'({ holed }) { clearTimeout(wait.back); wait.back = setTimeout(() => duck('shot', null, 1.4), holed ? 400 : 1100); },
   'golf.holed'({ shots, par }) { clearTimeout(wait.back); duck('shot', null, 1); const d = shots - par; jingle(shots === 1 ? 'golf-hole-in-one' : d <= -3 ? 'golf-albatross' : d === -2 ? 'golf-eagle' : d === -1 ? 'golf-birdie' : d === 0 ? 'golf-par' : d === 1 ? 'golf-bogey' : 'golf-double-bogey', { rank: 2 + max(0, -d), room: .12 }); }, 'golf.card'() { clearTimeout(wait.back); duck('shot', null, 1); }, 'golf.end'() { duck('shot', null, .2); finale('golf-results'); }
 };
-function volume() { if (main) ramp(main.gain, document.hidden ? 0 : LOUD[set], .25); }
+function volume() { if (!main) return; ramp(main.gain, document.hidden ? 0 : 1, .25); ramp(bedG.gain, LOUD[set], .25); ramp(tuneG.gain, jin ? JINGLE[set] : 0, .2); }
 document.addEventListener('visibilitychange', volume);
 root.MUSIC = {
   cue(name, d = {}) { if (ON[name]) ON[name](d); },
   audio(c) {
-    if (ac) return; ac = c; main = gain(0); duckG = gain(1); bedG = gain(1); tuneG = gain(1); const lim = ac.createDynamicsCompressor(); lim.threshold.value = -6; lim.knee.value = 4; lim.ratio.value = 12; lim.attack.value = .003; lim.release.value = .16; bedG.connect(duckG).connect(main); tuneG.connect(main); main.connect(lim).connect(ac.destination); volume(); fetchFor(scene.sport); const w = want; want = null; if (w && w !== 'contest') play(w, 0, .6);
+    if (ac) return; ac = c; main = gain(0); duckG = gain(1); bedG = gain(0); tuneG = gain(0); const lim = ac.createDynamicsCompressor(); lim.threshold.value = -6; lim.knee.value = 4; lim.ratio.value = 12; lim.attack.value = .003; lim.release.value = .16; bedG.connect(duckG).connect(main); tuneG.connect(main); main.connect(lim).connect(ac.destination); volume(); fetchFor(scene.sport); const w = want; want = null; if (w && w !== 'contest') play(w, 0, .6);
   },
-  rows: () => [['Music', [['music.on', 'On', set === 'on'], ['music.quiet', 'Quiet', set === 'quiet'], ['music.off', 'Off', set === 'off']]]],
-  press(c) { const v = c.slice(6); if (v in LOUD) { set = v; volume(); try { localStorage.setItem('si.music', v); } catch { /* a private window */ } } },
-  get jingles() { return !!ac && set !== 'off'; },
+  rows: () => [['Music', [['music.on', 'On', set === 'on'], ['music.quiet', 'Quiet', set === 'quiet'], ['music.off', 'Off', set === 'off']]], ['Jingles', [['music.jingles.on', 'On', jin], ['music.jingles.off', 'Off', !jin]]]],
+  press(c) { const v = c.slice(6), j = /^jingles\.(on|off)$/.exec(v), keep = (k, v) => { try { localStorage.setItem(k, v); } catch { /* a private window */ } }; if (j) { const was = jin; jin = j[1] === 'on'; volume(); keep('si.jingles', j[1]); if (jin && !was) jingle('join-2', { loud: .8, room: .6, over: true }); } else if (v in LOUD) { set = v; volume(); keep('si.music', v); } }, // turning the jingles on plays a short one
+  get jingles() { return !!ac; }, // the game's own few notes stay away: either the real jingles play, or nobody wants any
   // For the tests: what is playing, and what has been played.
-  get state() { return { set, bed: bed && bed.name, want, layers: bed && bed.layers ? bed.layers.map(v => +(v.to ?? v.gain.value)) : null, low, tune: !!(tune && ac && tune.end > now()), log, files: Object.keys(got).filter(buf) }; }
+  get state() { return { set, jingles: jin, loud: main ? [bedG.gain.value, tuneG.gain.value] : null, bed: bed && bed.name, want, layers: bed && bed.layers ? bed.layers.map(v => +(v.to ?? v.gain.value)) : null, low, tune: !!(tune && ac && tune.end > now()), log, files: Object.keys(got).filter(buf) }; }
 };
 })(globalThis);
