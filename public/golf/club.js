@@ -7,17 +7,18 @@ const D = Math.PI / 180, { abs, min, max, hypot, acos, atan2, round, sign } = Ma
 const mul = (a, b) => [a[3] * b[0] + a[0] * b[3] + a[1] * b[2] - a[2] * b[1], a[3] * b[1] - a[0] * b[2] + a[1] * b[3] + a[2] * b[0], a[3] * b[2] + a[0] * b[1] - a[1] * b[0] + a[2] * b[3], a[3] * b[3] - a[0] * b[0] - a[1] * b[1] - a[2] * b[2]], inv = q => [-q[0], -q[1], -q[2], q[3]], turn = (q, v) => mul(mul(q, [...v, 0]), inv(q)).slice(0, 3), dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], mix = (p, n, u) => { const s = p.reduce((m, v, i) => m + v * n[i], 0) < 0 ? -1 : 1, o = p.map((v, i) => v * (1 - u) + n[i] * s * u), k = hypot(...o) || 1; return o.map(v => v / k); }, apart = (a, b) => acos(clamp(dot(a, b), -1, 1)) / D;
 // Speeds are those of the club head round the hands, in degrees a second.
 // still, calm: slower than this for so many ms, with the club pointing down, is an address. again: how long it takes to change an address that has been taken already, so that a pause at the top of a putt is not one.
+// top: a club that rests further back than it must go for a swing is waiting at the top of one. It may do so for this many ms before it counts as a new address. 0: a rest there is always a new address, which lost every putt with a pause of .4 s.
 // down: how far down the club must point, -1 is straight down. lead: how many ms before the club reaches the ball the shot is called, so that the sound comes on time. after: how long the hands are still watched.
 // turn: how far the club must move from the ball before it shows which way it swings.
 // look: how far past the ball, in degrees, the hands are read to see which way the ball should bend. own: how far a straight swing has turned them by then.
 // back, least: how far back and how fast a swing must be, for a full shot and for a putt. slip: a thumb that slips off the button this many ms before the ball still counts.
-const FEEL = { putt: false, hand: 1, still: [22, 6.5], calm: 190, again: 420, down: -.3, lead: 26, after: 260, back: [18, 3.5], least: [90, 13], slip: 900, turn: [14, 2.6], look: 100, own: 22 };
+const FEEL = { putt: false, hand: 1, still: [22, 6.5], calm: 190, again: 420, top: 2500, down: -.3, lead: 26, after: 260, back: [18, 3.5], least: [90, 13], slip: 900, turn: [14, 2.6], look: 100, own: 22 };
 
 root.clubReader = function (o = {}) {
-  const S = { ...FEEL, ...o }; let trace = [], home = null, calm = 0, last = 0, u = 0, was = null, deep = 0, deepAt = 0, hit = null, held = false, letAt = -1e9, blocked = 0, told = false;
+  const S = { ...FEEL, ...o }; let trace = [], rest = null, home = null, calm = 0, last = 0, u = 0, was = null, deep = 0, deepAt = 0, hit = null, held = false, letAt = -1e9, blocked = 0, told = false;
   const both = k => S[k][S.putt ? 1 : 0];
   // Which way the player faces, seen from above: the club hangs out in front of them, unless it hangs almost straight down. to: where the ball should go. line: the way the club really swings, first a guess and then taken from how it sets off backwards.
-  function address(t, q) { const a = turn(q, [0, 1, 0]), n = hypot(a[0], a[1]) || 1, f = [a[0] / n, a[1] / n, 0], to = [-f[1] * S.hand, f[0] * S.hand, 0]; home = { t, q, a, f, to, line: to, sure: n > .2, set: false }; u = 0; was = 0; deep = 0; }
+  function address(t, q) { const a = turn(q, [0, 1, 0]), n = hypot(a[0], a[1]) || 1, f = [a[0] / n, a[1] / n, 0], to = [-f[1] * S.hand, f[0] * S.hand, 0]; home = { t, q, a, f, to, line: to, sure: n > .2, set: false, from: home && t - home.t < 80 ? home.from : t }; rest = null; u = 0; was = 0; deep = 0; }
   function settle(a) { const k = dot(a, home.a), m = a.map((v, i) => home.a[i] * k - v), n = hypot(...m) || 1, l = m.map(v => v / n); if (home.sure && dot(l, home.to) < .2) return; home.line = l; home.set = true; if (!home.sure) { const h = hypot(l[0], l[1]) || 1; home.to = [l[0] / h, l[1] / h, 0]; home.f = [home.to[1] * S.hand, -home.to[0] * S.hand, 0]; } u = was = where(a); deep = max(0, -u); }
   // Where the club head is on its way round: 0 at the ball, minus behind it, plus past it.
   const where = a => atan2(dot(a, home.line), dot(a, home.a)) / D;
@@ -43,7 +44,10 @@ root.clubReader = function (o = {}) {
     orient(t, q) {
       const a = turn(q, [0, 1, 0]), p = trace.find(k => t - k.t < 34) || trace[trace.length - 1], dt = last ? t - last : 16; last = t; trace.push({ t, q, a }); while (trace.length > 2 && t - trace[0].t > 3200) trace.shift(); if (!p || t - p.t < 8) return null; const v = apart(p.a, a) / (t - p.t) * 1000;
       if (hit) { if (t - hit.t < S.after) return null; const m = { ...measure(hit.t), k: hit.real ? 'shot' : 'practice', putt: S.putt }; m.looked = home.q; hit = null; blocked = t + 350; deep = 0; u = where(a); was = u; return m; }
-      const far = S.putt ? trace.find(k => t - k.t < 110) || p : p; calm = apart(far.a, a) / max(8, t - far.t) * 1000 < both('still') * (home && t - home.t < 9000 ? 1 : 2) ? calm + dt : 0; /* a putt goes back so slowly that it takes a longer look to tell it from standing still */ if (a[2] < S.down && calm > (home && t - home.t < 9000 && deep > 1.5 ? S.again : S.calm)) { address(t, q); if (held && !told) { told = true; return { k: 'ready', t }; } return null; }
+      const far = S.putt ? trace.find(k => t - k.t < 110) || p : p; calm = apart(far.a, a) / max(8, t - far.t) * 1000 < both('still') * (home && t - home.t < 9000 ? 1 : 2) ? calm + dt : 0; /* a putt goes back so slowly that it takes a longer look to tell it from standing still */ const waits = S.top && home && home.set && home.t - home.from > 120 && calm < S.top && where(a) < -both('back'); // the club rested at the ball before, and now rests at the top of a swing
+      // Unless it goes back from there again, by as much as a swing: then that was the ball after all.
+      if (waits && calm > S.again) rest = { t, q, a }; else if (rest && t - rest.t < 2600 && where(a) < where(rest.a) - both('back') - 1) address(rest.t, rest.q); else if (rest && t - rest.t >= 2600) rest = null;
+      if (a[2] < S.down && !waits && calm > (home && t - home.t < 9000 && deep > 1.5 ? S.again : S.calm)) { address(t, q); if (held && !told) { told = true; return { k: 'ready', t }; } return null; }
       if (!home) return null; if (!home.set) { if (apart(a, home.a) > S.turn[S.putt ? 1 : 0]) settle(a); if (!home.set && !home.sure) return null; } const w = where(a), step = wrap(w - was); u += step; was = w; if (-u > deep) { deep = -u; deepAt = t; } const x = where(p.a), rate = wrap(w - x) / (t - p.t) * 1000;
       if (t > blocked && deep >= both('back') && dot(a, home.a) > .3 && x < 0 && rate >= both('least') && w + rate * S.lead / 1000 >= 0 && w < 60) { hit = { t: t - w / rate * 1000, real: held || t - letAt < S.slip }; return { k: hit.real ? 'hit' : 'whoosh', t, peak: round(v), back: S.putt ? stretch(t) : round(deep) }; }
       return null;
@@ -72,10 +76,11 @@ root.clubMaths = { mul, inv, turn, mix, wrap, apart };
 const ABC = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz', TIMES = []; for (let t = -2200; t <= 400; t += t < -700 ? 40 : 20) TIMES.push(t);
 const write = q => { const s = q[3] < 0 ? -1 : 1, n = hypot(...q) || 1; return [0, 1, 2].map(i => { const v = clamp(round((q[i] / n * s + 1) / 2 * 3843), 0, 3843); return ABC[v / 62 | 0] + ABC[v % 62]; }).join(''); }, read = s => { const v = [0, 2, 4].map(i => (ABC.indexOf(s[i]) * 62 + ABC.indexOf(s[i + 1])) / 3843 * 2 - 1); return [...v, Math.sqrt(max(0, 1 - v[0] ** 2 - v[1] ** 2 - v[2] ** 2))]; };
 root.clubTrace = {
-  // raw: [{ t, q }, ...]. ball: when the club met it. looked: the address.
-  pack(raw, ball, looked) { let out = write(looked), i = 0; for (const d of TIMES) { const t = ball + d; while (i < raw.length - 2 && raw[i + 1].t < t) i++; const a = raw[i], b = raw[i + 1] || a; out += write(mix(a.q, b.q, clamp((t - a.t) / max(1, b.t - a.t), 0, 1))); } return out; },
-  unpack(text) { const q = text.match(/.{6}/g).map(read); return { looked: q[0], raw: q.slice(1).map((q, i) => ({ t: 5000 + TIMES[i], q })), ball: 5000 }; },
+  // raw: [{ t, q }, ...]. ball: when the club met it. looked: the address. times: when to look, in ms from the ball. LONG reaches further back, for a putt with a pause in it, and MISS for one that was not read at all.
+  LONG: Array.from({ length: 134 }, (_, i) => i < 82 ? -5000 + i * 50 : -900 + (i - 82) * 25.5), MISS: Array.from({ length: 150 }, (_, i) => -7450 + i * 50),
+  pack(raw, ball, looked, times = TIMES) { let out = write(looked), i = 0; for (const d of times) { const t = ball + d; while (i < raw.length - 2 && raw[i + 1].t < t) i++; const a = raw[i], b = raw[i + 1] || a; out += write(mix(a.q, b.q, clamp((t - a.t) / max(1, b.t - a.t), 0, 1))); } return out; },
+  unpack(text, times = TIMES) { const q = text.match(/.{6}/g).map(read); return { looked: q[0], raw: q.slice(1).map((q, i) => ({ t: 10000 + times[i], q })), ball: 10000 }; },
   // What the reader makes of it now, with the phone resting at the address first.
-  replay(text, feel) { const { looked, raw } = root.clubTrace.unpack(text), d = root.clubReader(feel); d.hold(true, 0); const got = {}; for (let t = raw[0].t - 700; t < raw[0].t - 100; t += 16) d.orient(t, looked); for (let i = 1; i < raw.length; i++) for (let k = 0; k < 2; k++) { const u = k / 2, g = d.orient(lerp(raw[i - 1].t, raw[i].t, u), mix(raw[i - 1].q, raw[i].q, u)); if (g) got[g.k] = got[g.k] || g; } return got; }
+  replay(text, feel, times) { const { looked, raw } = root.clubTrace.unpack(text, times), d = root.clubReader(feel); d.hold(true, 0); const got = {}; for (let t = raw[0].t - 700; t < raw[0].t - 100; t += 16) d.orient(t, looked); for (let i = 1; i < raw.length; i++) for (let k = 0; k < 2; k++) { const u = k / 2, g = d.orient(lerp(raw[i - 1].t, raw[i].t, u), mix(raw[i - 1].q, raw[i].q, u)); if (g) got[g.k] = got[g.k] || g; } return got; }
 };
 })(globalThis);

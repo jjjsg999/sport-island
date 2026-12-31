@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<title>Sports Island golf: putting play test</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;800;900&display=swap">
+<style>
+:root{color-scheme:light;--call:#1f7a3a;--ink:#14361f;--panel:#fdfdf8;--soft:#e4efdd;--accent:#1f7a3a;--shade:#0f2b17}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overscroll-behavior:none}
+body{margin:0;background:var(--shade);color:var(--ink);font:500 17px/1.4 "M PLUS Rounded 1c",ui-rounded,"SF Pro Rounded",system-ui,sans-serif;overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulation}
+[hidden]{display:none!important}
+#stage{position:fixed;top:0;right:0;bottom:0;left:0;width:100%;height:100%;display:block}
+.edge{padding:.28em .32em .46em;margin:-.28em -.32em -.46em;pointer-events:none;font-weight:900;color:var(--call);line-height:1.05;-webkit-text-stroke:.24em #fff;paint-order:stroke fill;stroke-linejoin:round;filter:drop-shadow(0 .05em .06em #0006)}
+/* The same screen as in the golf game: aim and strength at the top, and the whole field below is the button. */
+#play{position:fixed;top:0;right:0;bottom:0;left:0;display:grid;grid-template-rows:auto minmax(0,1fr) auto;gap:10px;padding:max(12px,env(safe-area-inset-top)) 14px max(14px,env(safe-area-inset-bottom));max-width:560px;margin:auto;pointer-events:none}#play>*{pointer-events:auto}
+#ask{background:var(--panel);border-radius:22px;padding:9px 16px 11px;text-align:center}#ask i{display:block;font-style:normal;font-weight:800;font-size:14px;opacity:.75}#ask b{display:block;font-weight:900;font-size:27px;line-height:1.1;color:var(--call)}#ask span{display:block;font-weight:800;font-size:16px;line-height:1.3;margin-top:2px;white-space:pre-line}#ask.stop{background:#ffe08a}
+#golf{display:grid;min-height:0;text-align:center}#gtop{display:none}
+#gpad{position:relative;border-radius:28px;background:#ffffff30;touch-action:none;color:#fff;font-weight:900;min-height:0;display:grid;grid-template-rows:auto minmax(0,1fr) auto;justify-items:center;align-items:center;padding:14px 58px}#gslide{visibility:hidden}#gslide span{font-size:15px}
+#gring{width:min(46vw,30vh,190px);aspect-ratio:1;border-radius:50%;display:grid;place-content:center;font-size:19px;line-height:1.2;white-space:pre-line;color:var(--ink);background:#ffffffd9;box-shadow:0 8px 0 #0003,0 13px 24px #0003;transition:background .12s,transform .1s}@supports not (aspect-ratio:1){#gring{height:min(46vw,30vh,190px)}}#gring.on{background:#ffe08a}#gring.ready{background:#9df06f;transform:scale(1.07);font-size:27px}
+#gpow{position:absolute;right:15px;top:20px;bottom:20px;width:25px;border-radius:14px;background:#0003}#gpow i{position:absolute;top:0;right:0;bottom:0;left:0;border-radius:14px;background:linear-gradient(0deg,#57c26a,#f6d43c 72%,#ef5a34);clip-path:inset(calc(100% - var(--p,0)*100%) 0 0 0 round 14px);transition:clip-path .22s}#gpow u{position:absolute;left:-6px;right:-6px;height:7px;border-radius:4px;background:#fff;bottom:calc(var(--n,0)*100% - 3px);box-shadow:0 1px 3px #0005}
+#miss{background:#c8452b;color:#fff;font-weight:900;font-size:18px;min-height:58px;border-radius:29px;padding:6px 14px;line-height:1.15}#miss:disabled{background:var(--panel);color:var(--ink);opacity:.8}
+#read{position:fixed;left:14px;right:14px;bottom:max(14px,env(safe-area-inset-bottom));max-width:532px;margin:auto;background:var(--panel);border-radius:24px;padding:14px 16px;text-align:center}#read b{font-weight:900;font-size:26px;line-height:1.15;display:block;color:var(--call)}#read p{margin:3px 0 11px;font-weight:700;font-size:16px}.three{display:grid;grid-template-columns:1fr 1fr 1fr;gap:7px}.three button{min-height:58px;border-radius:19px;background:var(--soft);font-weight:800;font-size:16px;padding:0 4px;line-height:1.12}.three .go{background:var(--accent);color:#fff}#self{margin-top:8px;min-height:44px;background:none;font-weight:800;font-size:15px;text-decoration:underline;text-underline-offset:3px}
+.sheet{position:fixed;top:0;right:0;bottom:0;left:0;overflow-y:auto;display:grid;align-content:center;padding:max(20px,env(safe-area-inset-top)) 20px max(22px,env(safe-area-inset-bottom));touch-action:pan-y}.sheet>div{display:grid;gap:13px;width:100%;max-width:440px;margin:auto}
+h1,h2{margin:0;text-align:center}h1{font-size:44px}h2{font-size:42px}
+.card{background:var(--panel);border-radius:22px;padding:13px 18px}.card ol{margin:0;padding-left:1.3em}.card li{margin:4px 0}.card p{margin:0;white-space:pre-line}
+.big{background:var(--accent);color:#fff;font-weight:900;font-size:22px;min-height:62px;border-radius:31px;box-shadow:0 4px 0 #14522a}.big:active{transform:translateY(4px);box-shadow:none}.big:disabled{opacity:.55}.plain{background:var(--panel);font-weight:800;min-height:52px;border-radius:26px}
+.seg{display:flex;background:var(--panel);border-radius:20px;padding:5px}.seg button{flex:1;min-height:46px;border-radius:16px;background:none;font-weight:800;font-size:16px}.seg button[aria-pressed=true]{background:var(--ink);color:#fff}
+#msg{color:#fff;font-weight:800;text-align:center;min-height:1.4em;text-shadow:0 1px 4px #0008}
+textarea{width:100%;height:22vh;border:0;border-radius:16px;padding:12px;font:12px/1.45 ui-monospace,Menlo,monospace;color:var(--ink);background:var(--panel);-webkit-user-select:text;user-select:text;touch-action:auto}
+</style>
+</head>
+<body>
+<canvas id="stage"></canvas>
+<div id="play" hidden>
+  <div id="ask"><i></i><b></b><span></span></div>
+  <div id="golf"><div id="gtop"><button id="gless"></button><b id="gname"></b><span id="gto"></span><button id="gmore"></button></div>
+    <div id="gpad"><div id="gslide"><span id="gtip"></span></div><div id="gring"></div><div id="gpow"><i></i><u></u></div><div id="ghow" hidden></div></div></div>
+  <button id="miss">I putted, but nothing happened</button>
+</div>
+<div id="read" hidden><b id="was"></b><p id="how"></p><div class="three"><button data-f="strong">Too<br>strong</button><button class="go" data-f="right">As I<br>meant</button><button data-f="weak">Too<br>weak</button></div><button id="self">It went before I hit it</button></div>
+<section class="sheet" id="hello"><div>
+  <h1 class="edge">Putting test</h1>
+  <div class="card"><ol><li>Grip the lower end of the phone with both hands, like a putter, a thumb on the screen.</li><li>Point the top end at the ground and hold still until you hear a chime.</li><li>Keep the thumb down and putt, back and through, just as you do in the game.</li><li>Lift the phone and say how it felt.</li></ol></div>
+  <div class="card"><p>Twelve putts, about three minutes. If you putt and nothing happens, lift the phone and tap the red button. That is what we are looking for.</p></div>
+  <div class="seg" id="hand" role="group" aria-label="Which way you play"><button data-h="0">Right-handed</button><button data-h="1">Left-handed</button></div>
+  <button class="big" id="test" disabled>Loading…</button><div id="msg" role="status"></div>
+</div></section>
+<section class="sheet" id="end" hidden><div>
+  <h2 class="edge">All done</h2>
+  <div class="card"><p id="sum"></p></div>
+  <button class="big" id="copy">Copy results</button><textarea id="rep" readonly aria-label="Results"></textarea>
+  <button class="plain" id="back">Do it again</button>
+</div></section>
+<script>addEventListener('error', e => { const m = document.getElementById('msg'), w = e.message || (e.target && e.target.src ? 'missing ' + e.target.src.split('/').pop() : ''); if (w) m.textContent = /webgl/i.test(w) ? 'This browser can’t draw 3D.' : 'Problem: ' + w; }, true);</script>
+<script src="../vendor/three.min.js"></script><script src="../swing/detect.js"></script><script src="club.js"></script><script src="pad.js"></script><script src="flight.js"></script><script src="range.js"></script><script src="putts.js"></script>
+</body>
+</html>
