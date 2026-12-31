@@ -25,7 +25,7 @@ function orient(e, q) {
   const rest = lookedFor > 350 && calm > 250; if (R.held ? rest || !thumbs.size : thumbs.size && !see) { R.hold(!R.held, t); if (!R.held && rest) thumbs.clear(); } facing = see; looking = !R.held && see && (looking || rest); /* at the top of a swing the screen can face the player too, but it is not at rest there */ if (looking && rest && R.home && n - struck > 700) R.forget();
   const g = R.orient(t, q); arm(t); if (g && m) {
     if (g.k === 'ready') { chime(); sure({ k: 'set', n: m.n }); }
-    if (g.k === 'hit' && n - struck > 900) { const s = shotOf({ ...g, face: 0, path: 0, thru: 0, putt: m.putt }), v = value(s); if (v < m.need * (m.putt ? .3 : .2)) { snd.whoosh(); } /* a twitch, not a swing */ else { mine = { ...m }; struck = n; tock(clamp(g.peak / speed(), 0, 1), m.putt); flash(); sure({ k: 'strike', n: m.n, [m.putt ? 'speed' : 'power']: +v.toFixed(3) }); } }
+    if (g.k === 'hit' && n - struck > 900) { const s = shotOf({ ...g, face: 0, path: 0, thru: 0, putt: m.putt }), v = value(s); if (v < m.need * (m.putt ? m.real ? .3 : .36 : .2)) { snd.whoosh(); } /* a twitch, not a swing */ else { mine = { ...m }; struck = n; tock(clamp(g.peak / speed(), 0, 1), m.putt); flash(); sure({ k: 'strike', n: m.n, [m.putt ? 'speed' : 'power']: +v.toFixed(3) }); } }
     if (g.k === 'whoosh') snd.whoosh();
     if (g.k === 'practice') { const s = shotOf(g); power = value(s); shown = n; bar(power); const v = power / m.need; ring(`Practice\n${v > 1.12 ? 'too much' : v < .88 ? 'not enough' : 'just right'}`, 'on'); sure({ k: 'practice', n: m.n, [m.putt ? 'speed' : 'power']: +power.toFixed(3) }); }
   }

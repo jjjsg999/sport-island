@@ -39,7 +39,7 @@ ridge(-300, 6, 46, 0x5c9c46, .4); ridge(-400, 20, 92, 0x5f9f63, 2.2); ridge(-540
 /* ---- the tee, and the putting green to the right of it ---- */
 const tee = new T.Group(); scene.add(tee); { const b = add(tee, new T.BoxGeometry(4.6, .05, 3.4), lam(0x4f9a34), 0, -.02, .3); b.receiveShadow = true; const m = add(tee, new T.BoxGeometry(1.5, .02, 1.5), lam(0x3b8a55), 0, .012, 0); m.receiveShadow = true; for (const s of [-1, 1]) add(tee, new T.SphereGeometry(.07, 18, 12), lam(0xe8452f), s * 1.15, .07, -.55).castShadow = true; }
 const PUT = { x: 36, z: 6 }, putting = new T.Group(); putting.position.set(PUT.x, 0, PUT.z); scene.add(putting); { const blob = (r, w) => { const s = new T.Shape(); for (let i = 0; i <= 60; i++) { const a = i / 60 * PI * 2, k = r * (1 + w * sin(a * 2 + .6) + w * .6 * sin(a * 3)); s[i ? 'lineTo' : 'moveTo'](cos(a) * k * .8, sin(a) * k); } return new T.ShapeGeometry(s, 4); }, f = add(putting, blob(12.6, .05), lam(0x7cc244), 0, .001, -4); f.rotation.x = -PI / 2; f.receiveShadow = true; const m = greenT.clone(); m.needsUpdate = true; m.repeat.set(.5, .5); const o = add(putting, blob(11, .05), lam(0xffffff, { map: m }), 0, .004, -4); o.rotation.x = -PI / 2; o.receiveShadow = true; }
-const cup = new T.Group(); putting.add(cup); { const h = add(cup, new T.CircleGeometry(.054, 28), basic(0x1b2b18), 0, .007, 0); h.rotation.x = -PI / 2; const r = add(cup, new T.RingGeometry(.054, .066, 28), basic(0xffffff), 0, .008, 0); r.rotation.x = -PI / 2; } const cupFlag = flag(cup, 0, 0, 0xe8452f, 2.1);
+const cup = new T.Group(); putting.add(cup); { const h = add(cup, new T.CircleGeometry(.054, 28), basic(0x1b2b18), 0, .007, 0); h.rotation.x = -PI / 2; const r = add(cup, new T.RingGeometry(.054, .066, 28), basic(0xffffff), 0, .008, 0); r.rotation.x = -PI / 2; } /* no flag: it is out for every putt */
 const steps = new T.Group(); putting.add(steps); for (let i = 1; i <= 12; i++) { const o = add(steps, new T.PlaneGeometry(.55, .035), basic(0xffffff, { transparent: true, opacity: .55, depthWrite: false }), 0, .009, 0); o.rotation.x = -PI / 2; }
 
 /* ---- the ball, its shadow and its line through the air ---- */
@@ -51,7 +51,7 @@ root.RANGE = {
   // Where a putt starts and where its hole is: d metres away.
   hole(d) { cup.position.set(0, 0, 4 - d); steps.children.forEach((o, i) => { o.visible = i + 1 < d; o.position.z = 4 - i - 1; }); return { from: [PUT.x, PUT.z + 4], hole: [PUT.x, PUT.z + 4 - d] }; },
   // A ball that is far away is drawn larger than it is, so that it never gets lost.
-  ball(x, y, z, cam) { const d = cam.position.distanceTo(a.set(x, y, z)), r = max(.0213, d * .0042) * (d < 4 ? 1.25 : 1); ball.position.set(x, y + (r - .02) * (y < .3 ? 1 : 0) + .02, z); ball.scale.setScalar(r); shade.position.set(x, .012, z); shade.scale.setScalar(r * (1.1 + y * .02)); shade.material.opacity = .4 * exp(-y * .03); ball.visible = shade.visible = true; },
+  ball(x, y, z, cam) { const d = cam.position.distanceTo(a.set(x, y, z)), r = max(.0213, d * .0042) * (d < 4 ? 1.25 : 1); ball.position.set(x, y + (r - .02) * (y < .3 ? 1 : 0) + .02, z); ball.scale.setScalar(r); shade.position.set(x, .012, z); shade.scale.setScalar(r * (1.1 + y * .02)); shade.material.opacity = .4 * exp(-y * .03); ball.visible = shade.visible = true; cup.children.forEach(o => o.scale.setScalar(min(5, max(1, cam.position.distanceTo(cup.getWorldPosition(a)) / 3.2)))); },
   get at() { return ball.position; },
   hide() { ball.visible = shade.visible = false; },
   // The line behind the ball: path up to sample n, as a ribbon that faces the camera.

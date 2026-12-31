@@ -8,11 +8,12 @@ const mul = (a, b) => [a[3] * b[0] + a[0] * b[3] + a[1] * b[2] - a[2] * b[1], a[
 // Speeds are those of the club head round the hands, in degrees a second.
 // still, calm: slower than this for so many ms, with the club pointing down, is an address. again: how long it takes to change an address that has been taken already, so that a pause at the top of a putt is not one.
 // top: a club that rests further back than it must go for a swing is waiting at the top of one. It may do so for this many ms before it counts as a new address. 0: a rest there is always a new address, which lost every putt with a pause of .4 s.
+// low: a putter hangs lowest at the ball, and higher everywhere else on its way. So when it comes to rest lower than at the address it has, by this much, that is the new address, and at once. Without this, a practice stroke first and then only a short rest left the ball where it was before, and the stroke was read long after its fastest point.
 // down: how far down the club must point, -1 is straight down. lead: how many ms before the club reaches the ball the shot is called, so that the sound comes on time. after: how long the hands are still watched.
 // turn: how far the club must move from the ball before it shows which way it swings.
 // look: how far past the ball, in degrees, the hands are read to see which way the ball should bend. own: how far a straight swing has turned them by then.
 // back, least: how far back and how fast a swing must be, for a full shot and for a putt. slip: a thumb that slips off the button this many ms before the ball still counts.
-const FEEL = { putt: false, hand: 1, still: [22, 6.5], calm: 190, again: 420, top: 2500, down: -.3, lead: 26, after: 260, back: [18, 3.5], least: [90, 13], slip: 900, turn: [14, 2.6], look: 100, own: 22 };
+const FEEL = { putt: false, hand: 1, still: [22, 6.5], calm: 190, again: 420, top: 2500, low: .02, down: -.3, lead: 26, after: 260, back: [18, 3.5], least: [90, 13], slip: 900, turn: [14, 2.6], look: 100, own: 22 };
 
 root.clubReader = function (o = {}) {
   const S = { ...FEEL, ...o }; let trace = [], rest = null, home = null, calm = 0, last = 0, u = 0, was = null, deep = 0, deepAt = 0, hit = null, held = false, letAt = -1e9, blocked = 0, told = false;
@@ -44,10 +45,10 @@ root.clubReader = function (o = {}) {
     orient(t, q) {
       const a = turn(q, [0, 1, 0]), p = trace.find(k => t - k.t < 34) || trace[trace.length - 1], dt = last ? t - last : 16; last = t; trace.push({ t, q, a }); while (trace.length > 2 && t - trace[0].t > 3200) trace.shift(); if (!p || t - p.t < 8) return null; const v = apart(p.a, a) / (t - p.t) * 1000;
       if (hit) { if (t - hit.t < S.after) return null; const m = { ...measure(hit.t), k: hit.real ? 'shot' : 'practice', putt: S.putt }; m.looked = home.q; hit = null; blocked = t + 350; deep = 0; u = where(a); was = u; return m; }
-      const far = S.putt ? trace.find(k => t - k.t < 110) || p : p; calm = apart(far.a, a) / max(8, t - far.t) * 1000 < both('still') * (home && t - home.t < 9000 ? 1 : 2) ? calm + dt : 0; /* a putt goes back so slowly that it takes a longer look to tell it from standing still */ const waits = S.top && home && home.set && home.t - home.from > 120 && calm < S.top && where(a) < -both('back'); // the club rested at the ball before, and now rests at the top of a swing
+      const far = S.putt ? trace.find(k => t - k.t < 110) || p : p; const lower = S.putt && S.low && home && a[2] < home.a[2] - S.low && t - home.t > 150; calm = apart(far.a, a) / max(8, t - far.t) * 1000 < both('still') * (home && t - home.t < 9000 ? lower ? 1.5 : 1 : 2) ? calm + dt : 0; /* a putt goes back so slowly that it takes a longer look to tell it from standing still */ const waits = !lower && S.top && home && home.set && home.t - home.from > 120 && calm < S.top && where(a) < -both('back'); // the club rested at the ball before, and now rests at the top of a swing
       // Unless it goes back from there again, by as much as a swing: then that was the ball after all.
       if (waits && calm > S.again) rest = { t, q, a }; else if (rest && t - rest.t < 2600 && where(a) < where(rest.a) - both('back') - 1) address(rest.t, rest.q); else if (rest && t - rest.t >= 2600) rest = null;
-      if (a[2] < S.down && !waits && calm > (home && t - home.t < 9000 && deep > 1.5 ? S.again : S.calm)) { address(t, q); if (held && !told) { told = true; return { k: 'ready', t }; } return null; }
+      if (a[2] < S.down && !waits && calm > (home && t - home.t < 9000 && deep > 1.5 && !lower ? S.again : S.calm)) { address(t, q); if (held && !told) { told = true; return { k: 'ready', t }; } return null; }
       if (!home) return null; if (!home.set) { if (apart(a, home.a) > S.turn[S.putt ? 1 : 0]) settle(a); if (!home.set && !home.sure) return null; } const w = where(a), step = wrap(w - was); u += step; was = w; if (-u > deep) { deep = -u; deepAt = t; } const x = where(p.a), rate = wrap(w - x) / (t - p.t) * 1000;
       if (t > blocked && deep >= both('back') && dot(a, home.a) > .3 && x < 0 && rate >= both('least') && w + rate * S.lead / 1000 >= 0 && w < 60) { hit = { t: t - w / rate * 1000, real: held || t - letAt < S.slip }; return { k: hit.real ? 'hit' : 'whoosh', t, peak: round(v), back: S.putt ? stretch(t) : round(deep) }; }
       return null;
@@ -57,10 +58,10 @@ root.clubReader = function (o = {}) {
 
 // What a swing asks of the ball. full: the speed that sends it the whole way for this player. real: the harder way of playing, where the path of the swing and the face of the club both count too.
 // mid: where this player's hands go when nothing is meant. bend, most: how far they must go beyond that before the ball bends at all, and for the most. need: on a putt, the speed that would just do.
-const SHOT = { full: 850, mid: 0, bend: 18, most: 64, need: 0, ease: .7 };
+const SHOT = { full: 850, mid: 0, bend: 18, most: 64, need: 0, ease: .6 };
 // How fast a putt leaves. A flick of the wrists can be quick over a very short way, and that is a small stroke, not a strong one: so how far the club went back counts as well as its speed. swing: the usual speed for each degree of that.
-// at, speed: a stroke of 122 degrees a second is a putt of 10 metres. Smaller ones fall away faster than in a straight line, because hands cannot make the smallest strokes as slowly as the ball would need.
-const PUTT = { swing: 3, at: 122, speed: 3.85, curve: 1.4 }, stroke = m => { const e = m.back == null ? m.peak : min(m.peak, Math.sqrt(m.peak * PUTT.swing * m.back)), k = e / PUTT.at; return PUTT.speed * (k < 1 ? k ** PUTT.curve : k); };
+// at, speed: a stroke of 130 degrees a second is a putt of 10 metres. Smaller ones fall away faster than in a straight line, because hands cannot make the smallest strokes as slowly as the ball would need.
+const PUTT = { swing: 3, at: 130, speed: 3.85, curve: 1.4 }, stroke = m => { const e = m.back == null ? m.peak : min(m.peak, Math.sqrt(m.peak * PUTT.swing * m.back)), k = e / PUTT.at; return PUTT.speed * (k < 1 ? k ** PUTT.curve : k); };
 // Nobody swings twice at the same speed. The easier way of playing evens out swings that are nearly full, so that a full swing goes the club's distance.
 const EVEN = [[0, 0], [.6, .6], [.7, .725], [.8, .855], [.9, .95], [1, 1], [1.12, 1.03]], even = p => { if (p <= .6) return p; let i = 1; while (i < EVEN.length - 1 && p > EVEN[i][0]) i++; const [a, b] = EVEN[i - 1], [c, d] = EVEN[i]; return b + (d - b) * min(1, (p - a) / (c - a)); };
 root.clubShot = function (m, o = {}) {

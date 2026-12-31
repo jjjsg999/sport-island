@@ -40,5 +40,7 @@ function putt(o) {
 }
 // How fast a putt must start to roll so far on a level green.
 const pace = d => sqrt(2 * LAND.green.drag * G * d);
-root.GOLF = { CLUBS, LAND, HOLE, fly, putt, pace };
+// How a putt is caught: for people who play the easy way, and for real.
+const EASY = { help: .07, given: .6 }, REAL = { help: .012, given: .45 };
+root.GOLF = { EASY, REAL, CLUBS, LAND, HOLE, fly, putt, pace };
 })(globalThis);
