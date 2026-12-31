@@ -2,8 +2,8 @@
 globalThis.golfPad = function (host) {
 'use strict';
 const { $, now, store, snd, sure, fast, fresh, motion, left, flash } = host, { min, max, abs, hypot, round, sign } = Math, clamp = (v, a, b) => max(a, min(b, v)), R = clubReader({ hand: 1 }), thumbs = new Set(), pad = $('gpad');
-let own = null, ticked = false, m = null, full = +store('sg.full') || 0, off = 0, grab = null, pull = null, spin = 0, calm = 0, lookedFor = 0, last = 0, looking = true, facing = true, lastAim = 0, lastArm = 0, wasArm = 0, struck = 0, mine = null, shown = 0, power = null;
-const FULL = 620, speed = () => full || FULL, shotOf = q => clubShot(q, { full: speed(), real: !!m0().real, need: m0().putt ? m0().need : 0, own }), m0 = () => m || mine || {}, value = s => s.putt ? s.speed : s.power;
+let m = null, full = +store('sg.full') || 0, off = 0, grab = null, pull = null, spin = 0, calm = 0, lookedFor = 0, last = 0, looking = true, facing = true, lastAim = 0, lastArm = 0, wasArm = 0, struck = 0, mine = null, shown = 0, power = null;
+const FULL = 620, speed = () => full || FULL, shotOf = q => clubShot(q, { full: speed(), real: !!m0().real, need: m0().putt ? m0().need : 0 }), m0 = () => m || mine || {}, value = s => s.putt ? s.speed : s.power;
 /* ---- sounds: with the phone pointing at the ground, these say what is going on ---- */
 const chime = () => { snd.tone(988, 985, .5, .4, 'triangle'); setTimeout(() => snd.tone(1319, 1315, .6, .34, 'triangle'), 95); }, tock = (p, putt) => { if (putt) { snd.tone(720, 640, .06, .5, 'triangle'); snd.noise(1900, 2, .03, .4); return; } snd.noise(3000, .8, .05, .9); snd.tone(1650 + p * 500, 900, .06, .5, 'triangle'); snd.tone(240, 120, .09, .7); };
 /* ---- what the phone shows ---- */
@@ -13,7 +13,7 @@ function say() { if (!m) return; if (!motion()) { ring(pull && pull.down ? 'Let 
 function bar(v) { $('gpow').style.setProperty('--p', v == null ? 0 : clamp(m0().putt ? v / m0().need / 2 : v / 1.12, 0, 1)); $('gpow').style.setProperty('--n', m0().putt ? .5 : clamp(m0().need / 1.12, 0, 1)); }
 function set(q) {
   const was = m; m = q || null; $('golf').hidden = !m; if (!m) { grab = pull = null; return; } if (navigator.audioSession) try { navigator.audioSession.type = 'playback'; } catch { /* older phones */ }
-  if (!was || was.n !== m.n) { if (now() - struck > 700) R.forget(); off = 0; power = null; shown = 0; thumbs.clear(); grab = pull = null; } if (!was || was.club !== m.club || was.n !== m.n) { own = learnt(); if (now() - struck > 700) { R.set({ putt: !!m.putt, hand: left() ? -1 : 1 }); R.forget(); } power = null; }
+  if (!was || was.n !== m.n) { if (now() - struck > 700) R.forget(); off = 0; power = null; shown = 0; thumbs.clear(); grab = pull = null; } if (!was || was.club !== m.club || was.n !== m.n) { if (now() - struck > 700) { R.set({ putt: !!m.putt, hand: left() ? -1 : 1 }); R.forget(); } power = null; }
   $('gname').textContent = m.name; $('gto').textContent = `${metres(m.far)} to the hole`; $('ghow').textContent = m.how; $('gless').disabled = $('gmore').disabled = !m.swap; $('gtip').textContent = m.first ? 'Slide here to aim.\nThen grip the lower end with both hands' : 'Slide to aim'; bar(power); say();
 }
 /* ---- the phone's motion ---- */
@@ -32,15 +32,9 @@ function orient(e, q) {
   if (g && g.k === 'shot' && mine && n - struck < 900) { const s = shotOfMine(g); if (!mine.putt && mine.need > .93) { full = clamp(round(full ? full + (g.peak - full) * .25 : g.peak), 300, 1500); store('sg.full', full); } sure({ k: 'shot', n: mine.n, [mine.putt ? 'speed' : 'power']: +value(s).toFixed(3), start: +s.start.toFixed(2), bend: +s.bend.toFixed(3), peak: g.peak, back: g.back, thru: g.thru }); mine = null; }
   if (m) say();
 }
-const shotOfMine = g => clubShot(g, { full: full || g.peak, real: !!mine.real, need: mine.putt ? mine.need : 0, own });
-const learnt = () => { try { const o = JSON.parse(store('sg.putt') || 'null'); return o && o.at > 0 && o.curve > 0 ? o : null; } catch { return null; } }; // this player's own stroke, from the putting test
+const shotOfMine = g => clubShot(g, { full: full || g.peak, real: !!mine.real, need: mine.putt ? mine.need : 0 });
 // The player on the TV moves the club along with the phone.
-// On a putt the strength bar goes along: it fills as the club goes back, and stays there on the way through. v: the speed that this stroke would give.
-let filling = null; function fill() {
-  if (!m || !m.putt || !motion() || now() - struck < 1500) { filling = null; return null; } const top = looking || !R.home ? 0 : R.now.top; if (top < 2.5) { ticked = false; if (filling) { filling = 0; bar(0); } return filling; }
-  filling = value(shotOf({ putt: true, back: top, peak: 999, face: 0, path: 0 })); power = null; bar(filling); if (!m.real && !ticked && top >= puttBack(m.need, own) * .93) { ticked = true; snd.tone(560, 556, .07, .28, 'triangle'); } /* the easier way of playing: a soft tick once the club has gone back about far enough */ return filling;
-}
-function arm(t) { const v = fill(), a = !m || looking || !R.home || R.now.way == null ? 0 : R.now.way; if (t - lastArm < fresh() || abs(a - wasArm) < 1 && (a || !wasArm) && t - lastArm < 500 || !a && !wasArm) return; lastArm = t; wasArm = a; fast({ k: 'arm', a: round(a), ...(v == null ? 0 : { v: +v.toFixed(2) }) }); }
+function arm(t) { const a = !m || looking || !R.home || R.now.way == null ? 0 : R.now.way; if (t - lastArm < fresh() || abs(a - wasArm) < 1 && (a || !wasArm) && t - lastArm < 500 || !a && !wasArm) return; lastArm = t; wasArm = a; fast({ k: 'arm', a: round(a) }); }
 /* ---- thumbs ---- */
 const reach = () => m.putt ? 18 : 44, send = end => { const s = { k: 'aim', n: m.n, a: +off.toFixed(2) }; if (end) sure({ ...s, end: true }); else if (now() - lastAim > fresh()) { lastAim = now(); fast(s); } };
 pad.addEventListener('pointerdown', e => { if (!m) return; thumbs.add(e.pointerId); if (!grab && (looking || !motion() || facing && calm > 120 && !R.held)) grab = { id: e.pointerId, x: e.clientX, y: e.clientY, a: off }; });

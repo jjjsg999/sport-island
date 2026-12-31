@@ -10,7 +10,7 @@ const at = (bars, bpm, loud) => ({ s: bars * 240 / bpm, bar: 240 / bpm, loud }),
 }, DUEL = at(24, 138, .95), LAYERS = [1, 2, 3, 4].map(n => 'sword-layer' + n), READY = 6 * 60 / 138; // READY: "ready" lands its blow on beat 6, just as the round begins, and the contest goes on from there in time
 const NEED = {
   tennis: ['tennis-intro', 'tennis-game-point', 'tennis-deuce', 'tennis-changeover', 'tennis-win', 'tennis-lose'], bowl: ['bowl-loop', 'bowl-strike', 'bowl-spare', 'bowl-double', 'bowl-turkey', 'bowl-results'], sword: ['sword-ready', ...LAYERS, 'sword-round-won', 'sword-round-lost', 'sword-win', 'sword-lose'],
-  golf: ['golf-intro', 'golf-par', 'golf-birdie', 'golf-bogey', 'golf-double-bogey', 'golf-eagle', 'golf-hole-in-one', 'golf-albatross', 'golf-results'], all: ['menu', 'join-1', 'join-2', 'join-3', 'join-4', 'outro']
+  golf: ['golf-par', 'golf-birdie', 'golf-bogey', 'golf-double-bogey', 'golf-eagle', 'golf-hole-in-one', 'golf-albatross', 'golf-results'], all: ['menu', 'join-1', 'join-2', 'join-3', 'join-4', 'outro']
 }, LOUD = { on: .62, quiet: .24, off: 0 }, JINGLE = { on: .62, quiet: .38, off: .62 }; // JINGLE: how loud a jingle is next to music that is on, quiet or off
 // Two switches. set: the music. jin: the jingles, which are the short pieces for a moment: somebody joins, a strike, a birdie, a round won.
 let set = 'on', jin = true; try { const v = localStorage.getItem('si.music'); if (v in LOUD) set = v; jin = localStorage.getItem('si.jingles') !== 'off'; } catch { /* a private window */ }
@@ -58,6 +58,7 @@ let ending = null; function finale(name) { cut(.4); if (ac && set === 'off' && j
 function later() { if (!ending) { clearInterval(finale.timer); return; } if (!ac || scene.highlights || !bed || bed.name !== ending.name || now() - bed.t0 < 14 || !buf('outro')) return; const t = barline(bed), old = bed; ending = null; clearInterval(finale.timer); setTimeout(() => { if (bed !== old || want !== old.name) return; play('outro', 1.6, 1.2); }, max(0, (t - now()) * 1000)); }
 
 /* ---- what to play when ---- */
+const ROUND = null; // a tune during a round of golf. 'golf-intro' is ready for it, but the owner wants none: only the course, the club and the jingles
 let scene = {}; const before = /^menu$|^outro$|-(win|lose|results)$/; // what never goes on into a match
 const wait = {}, ON = {
   scene(s) { const was = scene; scene = s; if (s.sport !== was.sport || !was.phase) ac && fetchFor(s.sport); duck('pause', s.paused ? .35 : null, .3); if (s.phase === 'pick' || s.phase === 'menu') { ending = null; cut(); duck('open', null); play('menu', .7, .4); } else if (s.phase === 'warm') play('tennis-intro', .7); else if (s.phase === 'match' && was.phase !== 'match') { ending = null; if (before.test(want)) play(null, .6); } },
@@ -68,7 +69,7 @@ const wait = {}, ON = {
   'sword.round'() { surge = level = 0; duck('open', null); play(null, .3); cut(.2); duck('tune', null, .05); ready = jingle('sword-ready', { rank: 3, room: 1, music: true }) || null; }, 'sword.fight'() { contest(); }, 'sword.level'(d) { level = d.level; mix(); }, 'sword.open'() { duck('open', .45, .12); clearTimeout(wait.open); wait.open = setTimeout(() => duck('open', null, .5), 1250); }, 'sword.counter'() { burst(); },
   'sword.fall'({ mine }) { duck('open', null); play(null, .25); jingle(mine ? 'sword-round-won' : 'sword-round-lost', { rank: 3, room: 1 }); }, 'sword.end'({ won }) { finale(won ? 'sword-win' : 'sword-lose'); },
   // Out on the course the tune waits while a ball is in the air, and goes on from where it was.
-  'golf.hole'() { duck('shot', null); play('golf-intro', .6, .3); }, 'golf.shot'() { duck('shot', 0, .4); clearTimeout(wait.back); }, 'golf.landed'({ holed }) { clearTimeout(wait.back); wait.back = setTimeout(() => duck('shot', null, 1.4), holed ? 400 : 1100); },
+  'golf.hole'() { duck('shot', null); play(ROUND, .6, .3); }, 'golf.shot'() { duck('shot', 0, .4); clearTimeout(wait.back); }, 'golf.landed'({ holed }) { clearTimeout(wait.back); wait.back = setTimeout(() => duck('shot', null, 1.4), holed ? 400 : 1100); },
   'golf.holed'({ shots, par }) { clearTimeout(wait.back); duck('shot', null, 1); const d = shots - par; jingle(shots === 1 ? 'golf-hole-in-one' : d <= -3 ? 'golf-albatross' : d === -2 ? 'golf-eagle' : d === -1 ? 'golf-birdie' : d === 0 ? 'golf-par' : d === 1 ? 'golf-bogey' : 'golf-double-bogey', { rank: 2 + max(0, -d), room: .12 }); }, 'golf.card'() { clearTimeout(wait.back); duck('shot', null, 1); }, 'golf.end'() { duck('shot', null, .2); finale('golf-results'); }
 };
 function volume() { if (!main) return; ramp(main.gain, document.hidden ? 0 : 1, .25); ramp(bedG.gain, LOUD[set], .25); ramp(tuneG.gain, jin ? JINGLE[set] : 0, .2); }

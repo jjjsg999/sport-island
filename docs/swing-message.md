@@ -27,7 +27,7 @@ Messages that matter carry `i`, a number that counts up, and `s`, the time they 
 | `{k:"turn", q:[x,y,z,w]}` | Phone's orientation, up to 60 times a second directly or 18 through the room, for the live racket |
 | `{k:"tap", q, c}` | A button was pressed. `c` names it when there are several. `sport.tennis`, `sport.bowl`, `sport.sword` and `sport.golf` pick a sport, `rails` turns this player's side rails on or off, and `guide` turns this player's guide on the court on or off |
 | `{k:"line", x}` | Bowling. Where the ball is lined up, in metres from the middle of the lane, while the finger slides |
-| `{k:"arm", a}` | Bowling. How far the arm has swung, in degrees: 0 while holding the ball, minus behind. The bowler on the TV copies it. Golf sends the same for the club, and on a putt also `v`: the speed the ball would leave with after this backswing, so that the strength bar fills along |
+| `{k:"arm", a}` | Bowling. How far the arm has swung, in degrees: 0 while holding the ball, minus behind. The bowler on the TV copies it. Golf sends the same for the club |
 | `{k:"face", a}` | Bowling. Which way the whole body is turned to aim, as an angle in radians to the right. Only for the arrows on the lane: the angle of the throw already has it |
 | `{k:"go", t, speed, angle}` | Bowling. The ball leaves the hand, straight away. `speed` is in metres a second, `angle` in radians to the right |
 | `{k:"throw", x, speed, angle, spin, peak}` | Bowling. About a quarter of a second later, when the wrist has finished turning, everything about that throw. `speed` and `angle` are the same as before; `spin` is new. `angle` is in radians to the right, `spin` from -1 (curves left) to 1 |

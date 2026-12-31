@@ -22,7 +22,7 @@ Files: `public/game/music.js` is the player and decides everything. The pieces a
 | Tennis | Court intro until the first serve is hit. Then only the game's sounds while the ball is in play. Deuce, game point and changeover before a serve |
 | Bowling | The lounge, all the way through. It draws back while a ball rolls. Strike, spare, two in a row, three or more in a row |
 | Swords | "Ready" builds up for 2.6 seconds and lands with "Fight!", and the contest goes on from that beat. Its four layers follow `sword.level`. After a block it holds its breath, and a counter-attack brings in the whole orchestra for two bars. A flourish for a round won or lost |
-| Golf | A quiet tune between shots. It stops while the ball is in the air. A jingle for every score |
+| Golf | No music during a round: only the course, the club and the ball. A jingle for every score |
 | End of a game | That sport's own piece for at least 14 seconds, and until the best moments have been shown. Then Skipping (`outro`) until somebody plays again or goes back to the menu |
 
 There are two switches, in Settings and in the pause menu, both on to begin with. **Music**: On, Quiet, Off. **Jingles**: On, Off. A jingle is a short piece for a moment: somebody joins, a strike, a spare, a golf score, a round won or lost. “Ready” before a duel belongs to the music. With only the jingles on, a game still ends with the first bars of its results piece.
